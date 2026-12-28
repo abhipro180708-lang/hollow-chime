@@ -1,0 +1,63 @@
+name: Probe Remaining 26.x APIs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Gradle 9.9.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.2"
+
+      - name: Resolve 26.2, 26.3, and 26.4.1 jars
+        run: |
+          (cd apexray-v101 && gradle dependencies --no-daemon -Pmc_version=26.2 -Pfapi_version=0.161.2+26.2 -Pmc_dep=">=26.2 <26.3" >/dev/null 2>&1 || true)
+          (cd apexray-v101 && gradle dependencies --no-daemon -Pmc_version=26.3 -Pfapi_version=0.170.0+26.3 -Pmc_dep=">=26.3 <26.4" >/dev/null 2>&1 || true)
+          (cd echo-compass-264 && gradle dependencies --no-daemon >/dev/null 2>&1 || true)
+          MC262=$(find /home/runner/.gradle -name '*26.2*.jar' | grep -i minecraft-merged | head -n 1 || true)
+          MC263=$(find /home/runner/.gradle -name '*26.3*.jar' | grep -i minecraft-merged | head -n 1 || true)
+          MC264=$(find /home/runner/.gradle -name '*26.4.1*.jar' | grep -i minecraft-merged | head -n 1 || true)
+          echo "MC262=$MC262"
+          echo "MC263=$MC263"
+          echo "MC264=$MC264"
+          echo "=== 26.2 LevelRenderer reload ==="
+          javap -cp "$MC262" -p net.minecraft.client.renderer.LevelRenderer | grep -iE "allChanged|reload|needsUpdate|rebuild|reset" || true
+          echo "=== 26.2 Player sendOverlayMessage ==="
+          javap -cp "$MC262" -p net.minecraft.world.entity.player.Player | grep -iE "OverlayMessage|ClientMessage|SystemMessage" || true
+          echo "=== 26.3 InputConstants$Type ==="
+          javap -cp "$MC263" -p 'com.mojang.blaze3d.platform.InputConstants$Type' || true
+          echo "=== 26.3 LevelRenderer reload ==="
+          javap -cp "$MC263" -p net.minecraft.client.renderer.LevelRenderer | grep -iE "allChanged|reload|needsUpdate|rebuild|reset" || true
+          echo "=== 26.3 Player sendOverlayMessage ==="
+          javap -cp "$MC263" -p net.minecraft.world.entity.player.Player | grep -iE "OverlayMessage|ClientMessage|SystemMessage" || true
+          echo "=== 26.4.1 InputConstants$Type ==="
+          javap -cp "$MC264" -p 'com.mojang.blaze3d.platform.InputConstants$Type' || true
+          echo "=== 26.4.1 LevelRenderer reload ==="
+          javap -cp "$MC264" -p net.minecraft.client.renderer.LevelRenderer | grep -iE "allChanged|reload|needsUpdate|rebuild|reset" || true
+          echo "=== 26.4.1 EntityRenderers & Fabric Rendering APIs ==="
+          find /home/runner/.gradle -name 'fabric-rendering-*.jar' -o -name 'fabric-client-*.jar' | sort | uniq
+          for j in $(find /home/runner/.gradle -name 'fabric-rendering-v1-30*.jar'); do
+            echo "--- $(basename "$j") ---"
+            jar tf "$j" | grep -E "api/" | head -n 40
+            javap -cp "$j" -p net.fabricmc.fabric.mixin.client.rendering.EntityRenderersMixin 2>/dev/null || true
+          done
+          echo "=== 26.4.1 LevelRenderEvents ==="
+          for j in $(find /home/runner/.gradle -name 'fabric-rendering-v1-*.jar' | sort | tail -n 4); do
+            echo "--- $(basename "$j") ---"
+            jar tf "$j" | grep -iE "LevelRender|Gizmo|EntityRenderer" | head -n 15
+          done
