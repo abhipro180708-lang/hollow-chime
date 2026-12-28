@@ -62,7 +62,7 @@ jobs:
                           json.loads(z.read(n))
                   majors = {struct.unpack(">H", z.read(c)[6:8])[0] for c in z.namelist() if c.endswith(".class")}
                   assert majors == {69}, f"{jar} unexpected majors {majors}"
-                  print(f"OK {jar} | {fmj[\"id\"]} {fmj[\"version\"]} | mc={fmj[\"depends\"][\"minecraft\"]} | majors={majors}")
+                  print("OK", jar, fmj["id"], fmj["version"], "mc=", fmj["depends"]["minecraft"], "majors=", majors)
           '
 
       - name: Publish final 7 JARs to CurseForge & Modrinth
