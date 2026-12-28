@@ -1,0 +1,131 @@
+name: Build MC 26.x Ports (Hollow Chime & Echo Compass)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe or build"
+        required: true
+        default: "probe"
+
+permissions:
+  contents: read
+
+jobs:
+  ports26:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Gradle 9.9.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.2"
+
+      - name: Probe 26.1.2 APIs for Hollow Chime & Echo Compass
+        if: ${{ inputs.mode == 'probe' }}
+        working-directory: apexdrive-26
+        run: |
+          MC_JAR=$(find /home/runner/.gradle -name '*26.1.2*.jar' | grep -i minecraft | head -n 1 || true)
+          if [ -z "$MC_JAR" ]; then gradle dependencies --no-daemon >/dev/null || true; MC_JAR=$(find /home/runner/.gradle -name '*26.1.2*.jar' | grep -i minecraft | head -n 1); fi
+          echo "=== SavedData & SavedDataType & DimensionDataStorage ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.saveddata.SavedData | head -n 15
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.saveddata.SavedDataType 2>/dev/null | head -n 20 || true
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.DimensionDataStorage | grep -E "computeIfAbsent|get\(" | head -n 15
+          echo "=== ServerLevel.getDataStorage ==="
+          javap -cp "$MC_JAR" -p net.minecraft.server.level.ServerLevel | grep -iE "DataStorage|getServer"
+          echo "=== ServerPlayer respawn ==="
+          javap -cp "$MC_JAR" -p net.minecraft.server.level.ServerPlayer | grep -iE "Respawn|Spawn" | head -n 15
+          echo "=== MobRenderer & EntityModel ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.MobRenderer | head -n 15
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.LivingEntityRenderer | grep -E "getTextureLocation|getRenderType" | head -n 10
+          javap -cp "$MC_JAR" -p net.minecraft.client.model.EntityModel | head -n 15
+          echo "=== LivingEntityRenderState ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.state.LivingEntityRenderState | head -n 18
+          echo "=== BlockBehaviour.Properties setId ==="
+          javap -cp "$MC_JAR" -p 'net.minecraft.world.level.block.state.BlockBehaviour$Properties' | grep -E "setId|of\(|mapColor|strength|requiresCorrectTool|sound\(|lightLevel"
+          echo "=== Item.Properties useBlockDescriptionPrefix ==="
+          javap -cp "$MC_JAR" -p 'net.minecraft.world.item.Item$Properties' | grep -E "useBlock|durability|setId|stacksTo"
+          echo "=== ItemCooldowns ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.item.ItemCooldowns | head -n 15
+          echo "=== ItemStack.hurtAndBreak ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.item.ItemStack | grep -E "hurtAndBreak" | head -n 6
+          echo "=== EntityModelLayerRegistry / ModelLayerLocation ==="
+          FR_JAR=$(find /home/runner/.gradle -name 'fabric-rendering-v1*.jar' | head -n 1)
+          javap -cp "$FR_JAR" -p net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry 2>/dev/null || javap -cp "$FR_JAR" -p net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry 2>/dev/null || true
+          echo "=== Block.useWithoutItem ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.block.state.BlockBehaviour | grep -E "useWithoutItem"
+          echo "=== PlayerBlockBreakEvents ==="
+          FE_JAR=$(find /home/runner/.gradle -name 'fabric-events-interaction-v0*.jar' | head -n 1)
+          javap -cp "$FE_JAR" -p net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
+          echo "=== ServerLivingEntityEvents ==="
+          FLE_JAR=$(find /home/runner/.gradle -name 'fabric-entity-events-v1*.jar' | head -n 1)
+          javap -cp "$FLE_JAR" -p net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents | head -n 15
+          echo "=== Mob.doHurtTarget / LookControl / PathfinderMob ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.Mob | grep -E "doHurtTarget|getLookControl|getNavigation"
+          echo "=== ServerLevel.getChunkNow ==="
+          javap -cp "$MC_JAR" -p net.minecraft.server.level.ServerChunkCache | grep -E "getChunkNow"
+          echo "=== Biome / Spawn / ParticleTypes ASH ==="
+          javap -cp "$MC_JAR" -p net.minecraft.core.particles.ParticleTypes | grep -E "ASH|WITCH|SMOKE|SOUL_FIRE_FLAME|PORTAL|END_ROD|HAPPY_VILLAGER"
+          echo "=== BlockSoundGroup -> SoundType ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.block.SoundType | grep -E "COPPER|AMETHYST"
+          echo "=== RespawnConfig ==="
+          javap -cp "$MC_JAR" -p 'net.minecraft.server.level.ServerPlayer$RespawnConfig' 2>/dev/null || true
+          echo "=== LevelData.RespawnData ==="
+          javap -cp "$MC_JAR" -p 'net.minecraft.world.level.storage.LevelData$RespawnData' 2>/dev/null || true
+
+      - name: Build Echo Compass 26.1.2
+        if: ${{ inputs.mode == 'build' }}
+        working-directory: echo-compass-26
+        run: |
+          gradle build --no-daemon -Pmc_version=26.1.2 -Pfapi_version=0.155.5+26.1.2 -Pmc_dep=">=26.1 <26.2"
+          ls -lh build/libs/
+          mkdir -p ../dist-ports
+          cp build/libs/echocompass-*.jar ../dist-ports/
+
+      - name: Build Echo Compass 26.4.1
+        if: ${{ inputs.mode == 'build' }}
+        working-directory: echo-compass-26
+        run: |
+          rm -rf build/libs
+          gradle build --no-daemon -Pmc_version=26.4.1 -Pfapi_version=0.170.1+26.4.1 -Pmc_dep=">=26.4 <26.5"
+          ls -lh build/libs/
+          cp build/libs/echocompass-*.jar ../dist-ports/
+
+      - name: Build Hollow Chime 26.1.2
+        if: ${{ inputs.mode == 'build' }}
+        working-directory: hollow-chime-26
+        run: |
+          gradle build --no-daemon -Pmc_version=26.1.2 -Pfapi_version=0.155.5+26.1.2 -Pmc_dep=">=26.1 <26.2"
+          ls -lh build/libs/
+          cp build/libs/hollowchime-*.jar ../dist-ports/
+
+      - name: Build Hollow Chime 26.4.1
+        if: ${{ inputs.mode == 'build' }}
+        working-directory: hollow-chime-26
+        run: |
+          rm -rf build/libs
+          gradle build --no-daemon -Pmc_version=26.4.1 -Pfapi_version=0.170.1+26.4.1 -Pmc_dep=">=26.4 <26.5"
+          ls -lh build/libs/
+          cp build/libs/hollowchime-*.jar ../dist-ports/
+
+      - name: Upload built port JARs
+        if: ${{ inputs.mode == 'build' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ports-26x-jars
+          path: dist-ports/*.jar
+
+      - name: Publish 26.x ports to Modrinth & CurseForge
+        if: ${{ inputs.mode == 'build' }}
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: python3 tools/publish_26x_ports.py
