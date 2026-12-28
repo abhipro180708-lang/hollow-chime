@@ -1,0 +1,53 @@
+name: Probe 26.2 & 26.4.1 Final APIs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.2"
+
+      - name: Probe 26.2 GameRenderer & 26.4.1 LevelRenderEvents + EntityRendererProvider
+        run: |
+          (cd apexesp-26 && gradle dependencies --no-daemon -Pmc_version=26.2 -Pfapi_version=0.161.2+26.2 -Pmc_dep=">=26.2 <26.3" >/dev/null || true)
+          (cd apexesp-26 && gradle dependencies --no-daemon -Pmc_version=26.4.1 -Pfapi_version=0.170.1+26.4.1 -Pmc_dep=">=26.4 <26.5" >/dev/null || true)
+          MC262=$(find /home/runner/.gradle -name '*26.2*.jar' | grep -i minecraft | head -n 1 || true)
+          MC264=$(find /home/runner/.gradle -name '*26.4.1*.jar' | grep -i minecraft | head -n 1 || true)
+          FAPI264=$(find /home/runner/.gradle -name 'fabric-rendering-v1*26.4.1*.jar' -o -name 'fabric-rendering-v1*30.*.jar' | head -n 1 || true)
+          echo "MC262=$MC262"
+          echo "MC264=$MC264"
+          echo "FAPI264=$FAPI264"
+          echo "=== 26.2 GameRenderer Camera methods ==="
+          javap -cp "$MC262" -p net.minecraft.client.renderer.GameRenderer | grep -iE "camera|cam" || true
+          echo "=== 26.2 Minecraft Camera methods ==="
+          javap -cp "$MC262" -p net.minecraft.client.Minecraft | grep -iE "camera" || true
+          echo "=== 26.4.1 GameRenderer Camera methods ==="
+          javap -cp "$MC264" -p net.minecraft.client.renderer.GameRenderer | grep -iE "camera|cam" || true
+          echo "=== 26.4.1 Minecraft Camera methods ==="
+          javap -cp "$MC264" -p net.minecraft.client.Minecraft | grep -iE "camera" || true
+          echo "=== 26.4.1 EntityRendererProvider ==="
+          javap -cp "$MC264" -p net.minecraft.client.renderer.entity.EntityRendererProvider || true
+          echo "=== 26.4.1 EntityRenderers.bootstrap ==="
+          javap -cp "$MC264" -p net.minecraft.client.renderer.entity.EntityRenderers | head -n 20 || true
+          echo "=== 26.4.1 FAPI rendering level classes ==="
+          for j in $(find /home/runner/.gradle -name 'fabric-rendering-v1*.jar'); do
+            echo "-- $j --"
+            jar tf "$j" | grep -iE "level/|LevelRender|Gizmo" | head -n 30 || true
+          done
+          echo "=== 26.4.1 LevelRenderEvents ==="
+          if [ -n "$FAPI264" ]; then
+            javap -cp "$FAPI264" -p net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents || true
+            javap -cp "$FAPI264" -p 'net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents$BeforeGizmos' || true
+          fi
