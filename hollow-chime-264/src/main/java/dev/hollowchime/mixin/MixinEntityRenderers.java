@@ -1,6 +1,7 @@
 package dev.hollowchime.mixin;
 
 import dev.hollowchime.client.ChimeWraithRenderer;
+import dev.hollowchime.entity.ChimeWraithEntity;
 import dev.hollowchime.registry.ModContent;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
@@ -18,6 +19,7 @@ public class MixinEntityRenderers {
     private static void apex$registerWraithRenderer(WritableRegistry<EntityRendererProvider<?>> registry, CallbackInfo ci) {
         ResourceKey<EntityRendererProvider<?>> key =
                 ResourceKey.create(registry.key(), ModContent.WRAITH_KEY.identifier());
-        Registry.register(registry, key, (EntityRendererProvider<?>) ChimeWraithRenderer::new);
+        EntityRendererProvider<ChimeWraithEntity> provider = ChimeWraithRenderer::new;
+        Registry.register(registry, key, provider);
     }
 }
