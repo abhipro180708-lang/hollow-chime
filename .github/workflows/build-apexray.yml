@@ -38,19 +38,13 @@ jobs:
           echo "FOUND MC_JAR=$MC_JAR"
           if [ -n "$MC_JAR" ]; then
             echo "=== GameRenderer nightVision ==="
-            javap -cp "$MC_JAR" -p net.minecraft.client.renderer.GameRenderer | grep -iE "night|vision|gamma|bright" || true
-            echo "=== LightTexture ==="
-            javap -cp "$MC_JAR" -p net.minecraft.client.renderer.LightTexture || true
-            echo "=== Lightmap ==="
-            javap -cp "$MC_JAR" -p net.minecraft.client.renderer.Lightmap || true
-            echo "=== LivingEntity hasEffect/getEffect ==="
-            javap -cp "$MC_JAR" -p net.minecraft.world.entity.LivingEntity | grep -iE "effect|night" | head -n 25 || true
-            echo "=== LocalPlayer ==="
-            javap -cp "$MC_JAR" -p net.minecraft.client.player.LocalPlayer | grep -iE "displayClient|sendSystem|Effect|night" | head -n 20 || true
-            echo "=== OptionInstance ==="
-            javap -cp "$MC_JAR" -p net.minecraft.client.OptionInstance | grep -iE "get\(|set\(" | head -n 15 || true
-            echo "=== Options gamma ==="
-            javap -cp "$MC_JAR" -p net.minecraft.client.Options | grep -iE "gamma" | head -n 10 || true
+            javap -cp "$MC_JAR" -p net.minecraft.client.renderer.GameRenderer | grep -iE "night|vision|light|gamma|bright" || true
+            echo "=== LightmapRenderState ==="
+            javap -cp "$MC_JAR" -p net.minecraft.client.renderer.state.LightmapRenderState || true
+            echo "=== Gui overlay ==="
+            javap -cp "$MC_JAR" -p net.minecraft.client.gui.Gui | grep -iE "overlay|action|message" || true
+            echo "=== LightmapRenderStateExtractor ==="
+            javap -cp "$MC_JAR" -p net.minecraft.client.renderer.LightmapRenderStateExtractor 2>/dev/null | head -n 30 || true
             echo "=== RenderSectionRegion ==="
             javap -cp "$MC_JAR" -p net.minecraft.client.renderer.chunk.RenderSectionRegion | grep -iE "getBlockState" || true
           fi
