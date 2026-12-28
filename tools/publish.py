@@ -213,13 +213,16 @@ def publish_modrinth(jar_path, version_number, release_type):
             if os.environ.get("MODRINTH_SUBMIT_REVIEW", "false").lower() == "true":
                 patch_headers = dict(headers)
                 patch_headers["Content-Type"] = "application/json"
-                http_request(
+                code, p_resp = http_request(
                     f"https://api.modrinth.com/v2/project/{project_id}",
                     method="PATCH",
                     headers=patch_headers,
-                    data=json.dumps({"status": "processing"}).encode("utf-8"),
+                    data=json.dumps({"status": "processing", "requested_status": "approved"}).encode("utf-8"),
                 )
-                print("[Modrinth] Submitted project for moderation review!")
+                print(f"[Modrinth] Submitted project for review! HTTP {code}")
+                _, check_raw = http_request(f"https://api.modrinth.com/v2/project/{project_id}", headers=headers)
+                check_json = json.loads(check_raw)
+                print(f"[Modrinth] Current status: {check_json.get('status')} | requested_status: {check_json.get('requested_status')}")
             return
     except Exception as e:
         print(f"[Modrinth] Version check warning (continuing): {e}")
@@ -314,6 +317,9 @@ def resolve_curseforge_game_versions(token):
 
 
 def publish_curseforge(jar_path, version_number, release_type):
+    if os.environ.get("CURSEFORGE_SKIP_UPLOAD", "false").lower() == "true":
+        print("[CurseForge] CURSEFORGE_SKIP_UPLOAD=true — skipping duplicate upload (File ID 10665803 already uploaded).")
+        return
     token = os.environ.get("CURSEFORGE_TOKEN", "").strip()
     project_id = os.environ.get("CURSEFORGE_PROJECT_ID", "").strip() or "1910865"
     if not token or not project_id:
