@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "CAC",
+    " S "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "A": "minecraft:amethyst_shard",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "hollowchime:tuning_chime",
+    "count": 1
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "hollowchime",
+  "version": "${version}",
+  "name": "Hollow Chime",
+  "description": "Original acoustic-memory horror mod for Minecraft Fabric by apex abhi. Your footsteps and mining echoes return in the dark, calling the Bell Wraith.",
+  "authors": [
+    "apex abhi"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/hollowchime/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.hollowchime.HollowChimeMod"
+    ],
+    "client": [
+      "dev.hollowchime.client.HollowChimeClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "${mc_dep}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

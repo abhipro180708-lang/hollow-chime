@@ -1,0 +1,12 @@
+{
+  "item.echocompass.echo_compass": "Echo Compass",
+  "block.echocompass.anchor_chime": "Anchor Chime",
+  "itemGroup.echocompass.main": "Echo Compass",
+  "subtitles.echocompass.sonar_ping": "Echo Compass pings",
+  "subtitles.echocompass.spawner_sense": "Echo Compass detects a spawner",
+  "subtitles.echocompass.mode_switch": "Echo Compass clicks",
+  "subtitles.echocompass.anchor_bind": "Home anchor locked",
+  "tooltip.echocompass.echo_compass": "Right-click to ping • Sneak + Right-click to switch mode",
+  "tooltip.echocompass.echo_compass_modes": "Modes: Death Echo, Spawner Sense, Home Anchor",
+  "tooltip.echocompass.anchor_chime": "Right-click to bind your Home Anchor here"
+}

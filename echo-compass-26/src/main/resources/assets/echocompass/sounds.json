@@ -1,0 +1,18 @@
+{
+  "sonar_ping": {
+    "subtitle": "subtitles.echocompass.sonar_ping",
+    "sounds": ["echocompass:sonar_ping"]
+  },
+  "spawner_sense": {
+    "subtitle": "subtitles.echocompass.spawner_sense",
+    "sounds": ["echocompass:spawner_sense"]
+  },
+  "mode_switch": {
+    "subtitle": "subtitles.echocompass.mode_switch",
+    "sounds": ["echocompass:mode_switch"]
+  },
+  "anchor_bind": {
+    "subtitle": "subtitles.echocompass.anchor_bind",
+    "sounds": ["echocompass:anchor_bind"]
+  }
+}
