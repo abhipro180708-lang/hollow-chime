@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Enables Modrinth v3 structured AI disclosures on Hollow Chime (MvIW1YQJ) and
-Echo Compass (UBgFWSJf), and verifies persistence via GET /v3/project/{id}/disclosures.
+Echo Compass (UBgFWSJf) using PATCH /v3/project/{id}/disclosures {"set": ...}.
 """
 import json
 import os
@@ -19,8 +19,7 @@ AI_ITEMS = [
     {"type": "ai_content_assets", "description": "512x512 cover icon was generated with AI assistance."},
     {"type": "ai_content_text", "description": "Project description drafted with AI assistance."},
 ]
-AI_TYPES = ["ai_content", "ai_content_code", "ai_content_assets", "ai_content_text"]
-AI_TYPES_SUB = ["ai_content_code", "ai_content_assets", "ai_content_text"]
+AI_CODES = ["ai_content_code", "ai_content_assets", "ai_content_text"]
 
 
 def http_req(url, method="GET", headers=None, data=None):
@@ -33,32 +32,28 @@ def http_req(url, method="GET", headers=None, data=None):
         raise RuntimeError(f"HTTP {e.code} {method} {url}: {raw}") from e
 
 
-def try_set_disclosures(pid, headers, json_headers):
+def set_disclosures(pid, headers, json_headers):
     url = f"https://api.modrinth.com/v3/project/{pid}/disclosures"
-    # Candidate payloads matching Modrinth v3 disclosures route
     candidates = [
-        ("PUT", {"disclosures": AI_ITEMS}),
-        ("PATCH", {"disclosures": AI_ITEMS}),
-        ("POST", {"disclosures": AI_ITEMS}),
-        ("PUT", {"disclosures": AI_TYPES_SUB}),
-        ("PATCH", {"disclosures": AI_TYPES_SUB}),
-        ("PUT", {"disclosures": AI_TYPES}),
-        ("POST", {"type": "ai_content_code", "description": "Developed with AI pair-programming assistance."}),
-        ("PUT", {"disclosures": [{"type": "ai_content"}]}),
-        ("PUT", AI_ITEMS),
-        ("PUT", {"disclosure_types": AI_TYPES_SUB}),
+        {"set": AI_CODES},
+        {"set": ["ai_content"] + AI_CODES},
+        {"set": AI_ITEMS},
+        {"set": [{"disclosure_type": c, "details": d} for c, d in zip(AI_CODES, [
+            "Developed with AI pair-programming assistance.",
+            "512x512 cover icon was generated with AI assistance.",
+            "Project description drafted with AI assistance.",
+        ])]},
     ]
-    for method, body in candidates:
+    for payload in candidates:
         try:
-            code, resp = http_req(url, method=method, headers=json_headers, data=json.dumps(body).encode("utf-8"))
+            code, resp = http_req(url, method="PATCH", headers=json_headers, data=json.dumps(payload).encode("utf-8"))
             _, chk_raw = http_req(url, headers=headers)
             chk = json.loads(chk_raw)
-            print(f"  [{method}] HTTP {code} -> GET now: {chk}")
+            print(f"  [PATCH] HTTP {code} payload_keys={list(payload.keys())} sample={str(payload['set'][0])[:60]} -> GET: {chk}")
             if chk.get("disclosures"):
                 return chk
         except Exception as err:
-            print(f"  [{method}] {str(err)[:220]}")
-    # If single-POST succeeded partially, also try adding the other types
+            print(f"  [PATCH] err: {str(err)[:260]}")
     _, chk_raw = http_req(url, headers=headers)
     return json.loads(chk_raw)
 
@@ -75,7 +70,7 @@ def main():
 
     for pid, label in TARGETS:
         print(f"\n=== Setting AI Disclosures: {label} ({pid}) ===")
-        result = try_set_disclosures(pid, headers, json_headers)
+        result = set_disclosures(pid, headers, json_headers)
         print(f"FINAL {label} ({pid}) disclosures: {json.dumps(result)}")
 
 
