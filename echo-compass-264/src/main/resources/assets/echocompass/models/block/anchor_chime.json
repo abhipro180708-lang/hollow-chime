@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "echocompass:block/anchor_chime_top",
+    "bottom": "echocompass:block/anchor_chime_top",
+    "side": "echocompass:block/anchor_chime"
+  }
+}

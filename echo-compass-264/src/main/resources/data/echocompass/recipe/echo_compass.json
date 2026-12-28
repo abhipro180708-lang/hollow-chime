@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CAC",
+    "ARA",
+    "CSC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "A": "minecraft:amethyst_shard",
+    "R": "minecraft:redstone",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "echocompass:echo_compass",
+    "count": 1
+  }
+}

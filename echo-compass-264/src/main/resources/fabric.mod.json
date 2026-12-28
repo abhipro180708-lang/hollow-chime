@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "echocompass",
+  "version": "${version}",
+  "name": "Echo Compass",
+  "description": "A brass-amethyst acoustic wayfinder that pings your last death spot, nearest underground mob spawner, and home anchor with sonar sound and particle arcs — no Netherite required.",
+  "authors": [
+    "apex abhi"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/echocompass/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.echocompass.EchoCompassMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "${mc_dep}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
