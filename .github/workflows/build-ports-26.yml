@@ -29,57 +29,25 @@ jobs:
         with:
           gradle-version: "9.9.2"
 
-      - name: Probe 26.1.2 APIs for Hollow Chime & Echo Compass
+      - name: Probe 26.4.1 renamed symbols
         if: ${{ inputs.mode == 'probe' }}
-        working-directory: apexdrive-26
+        working-directory: echo-compass-26
         run: |
-          MC_JAR=$(find /home/runner/.gradle -name '*26.1.2*.jar' | grep -i minecraft | head -n 1 || true)
-          if [ -z "$MC_JAR" ]; then gradle dependencies --no-daemon >/dev/null || true; MC_JAR=$(find /home/runner/.gradle -name '*26.1.2*.jar' | grep -i minecraft | head -n 1); fi
-          echo "=== SavedData & SavedDataType & DimensionDataStorage ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.level.saveddata.SavedData | head -n 15
-          javap -cp "$MC_JAR" -p net.minecraft.world.level.saveddata.SavedDataType 2>/dev/null | head -n 20 || true
-          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.DimensionDataStorage | grep -E "computeIfAbsent|get\(" | head -n 15
-          echo "=== ServerLevel.getDataStorage ==="
-          javap -cp "$MC_JAR" -p net.minecraft.server.level.ServerLevel | grep -iE "DataStorage|getServer"
-          echo "=== ServerPlayer respawn ==="
-          javap -cp "$MC_JAR" -p net.minecraft.server.level.ServerPlayer | grep -iE "Respawn|Spawn" | head -n 15
-          echo "=== MobRenderer & EntityModel ==="
-          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.MobRenderer | head -n 15
-          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.LivingEntityRenderer | grep -E "getTextureLocation|getRenderType" | head -n 10
-          javap -cp "$MC_JAR" -p net.minecraft.client.model.EntityModel | head -n 15
-          echo "=== LivingEntityRenderState ==="
-          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.state.LivingEntityRenderState | head -n 18
-          echo "=== BlockBehaviour.Properties setId ==="
-          javap -cp "$MC_JAR" -p 'net.minecraft.world.level.block.state.BlockBehaviour$Properties' | grep -E "setId|of\(|mapColor|strength|requiresCorrectTool|sound\(|lightLevel"
-          echo "=== Item.Properties useBlockDescriptionPrefix ==="
-          javap -cp "$MC_JAR" -p 'net.minecraft.world.item.Item$Properties' | grep -E "useBlock|durability|setId|stacksTo"
-          echo "=== ItemCooldowns ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.item.ItemCooldowns | head -n 15
-          echo "=== ItemStack.hurtAndBreak ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.item.ItemStack | grep -E "hurtAndBreak" | head -n 6
-          echo "=== EntityModelLayerRegistry / ModelLayerLocation ==="
-          FR_JAR=$(find /home/runner/.gradle -name 'fabric-rendering-v1*.jar' | head -n 1)
-          javap -cp "$FR_JAR" -p net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry 2>/dev/null || javap -cp "$FR_JAR" -p net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry 2>/dev/null || true
-          echo "=== Block.useWithoutItem ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.level.block.state.BlockBehaviour | grep -E "useWithoutItem"
-          echo "=== PlayerBlockBreakEvents ==="
-          FE_JAR=$(find /home/runner/.gradle -name 'fabric-events-interaction-v0*.jar' | head -n 1)
-          javap -cp "$FE_JAR" -p net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
-          echo "=== ServerLivingEntityEvents ==="
-          FLE_JAR=$(find /home/runner/.gradle -name 'fabric-entity-events-v1*.jar' | head -n 1)
-          javap -cp "$FLE_JAR" -p net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents | head -n 15
-          echo "=== Mob.doHurtTarget / LookControl / PathfinderMob ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.entity.Mob | grep -E "doHurtTarget|getLookControl|getNavigation"
-          echo "=== ServerLevel.getChunkNow ==="
-          javap -cp "$MC_JAR" -p net.minecraft.server.level.ServerChunkCache | grep -E "getChunkNow"
-          echo "=== Biome / Spawn / ParticleTypes ASH ==="
-          javap -cp "$MC_JAR" -p net.minecraft.core.particles.ParticleTypes | grep -E "ASH|WITCH|SMOKE|SOUL_FIRE_FLAME|PORTAL|END_ROD|HAPPY_VILLAGER"
-          echo "=== BlockSoundGroup -> SoundType ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.level.block.SoundType | grep -E "COPPER|AMETHYST"
-          echo "=== RespawnConfig ==="
-          javap -cp "$MC_JAR" -p 'net.minecraft.server.level.ServerPlayer$RespawnConfig' 2>/dev/null || true
-          echo "=== LevelData.RespawnData ==="
-          javap -cp "$MC_JAR" -p 'net.minecraft.world.level.storage.LevelData$RespawnData' 2>/dev/null || true
+          MC_JAR=$(find /home/runner/.gradle -name '*26.4.1*.jar' | grep -i minecraft | head -n 1 || true)
+          if [ -z "$MC_JAR" ]; then gradle dependencies --no-daemon -Pmc_version=26.4.1 -Pfapi_version=0.170.1+26.4.1 >/dev/null || true; MC_JAR=$(find /home/runner/.gradle -name '*26.4.1*.jar' | grep -i minecraft | head -n 1); fi
+          echo "MC_JAR=$MC_JAR"
+          echo "=== BlockBehaviour.Properties sound( ==="
+          javap -cp "$MC_JAR" -p 'net.minecraft.world.level.block.state.BlockBehaviour$Properties' | grep -i "sound("
+          echo "=== SoundTypes/SoundType class ==="
+          jar tf "$MC_JAR" | grep -iE "SoundType|SoundGroup" | head -n 10
+          echo "=== SoundEvents stone/gravel break/step ==="
+          javap -cp "$MC_JAR" -p net.minecraft.sounds.SoundEvents | grep -iE "STONE.*BREAK|GRAVEL.*STEP|FIRE_EXTINGUISH" | head -n 15
+          echo "=== Fabric 26.4.1 rendering-v1 entity renderer classes ==="
+          FR_JAR=$(find /home/runner/.gradle -name 'fabric-rendering-v1*26.4*' -o -name 'fabric-rendering-v1*.jar' | sort | tail -n 3)
+          for j in $FR_JAR; do
+            echo "--- $j ---"
+            jar tf "$j" | grep -iE "EntityRenderer|ModelLayer" | head -n 15
+          done
 
       - name: Build Echo Compass 26.1.2
         if: ${{ inputs.mode == 'build' }}
