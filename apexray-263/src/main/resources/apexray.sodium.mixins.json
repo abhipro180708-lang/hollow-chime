@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "package": "com.apexray.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "MixinSodiumLevelSlice"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "dev.hollowchime.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "MixinEntityRenderers"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "WAW",
+    " F "
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "A": "minecraft:amethyst_shard",
+    "F": "minecraft:feather"
+  },
+  "result": {
+    "id": "hollowchime:hush_charm",
+    "count": 1
+  }
+}
