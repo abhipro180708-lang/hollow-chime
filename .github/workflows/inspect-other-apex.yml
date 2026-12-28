@@ -1,0 +1,25 @@
+name: Inspect ApexOreEsp & ApexESP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Inspect & download ApexOreEsp / ApexESP JARs
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: python3 tools/inspect_other_apex.py
+
+      - name: Upload downloaded JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: apex-other-jars
+          path: apex-jars/*.jar
