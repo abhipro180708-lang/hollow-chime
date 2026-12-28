@@ -13,3 +13,6 @@ build/
 tools/tmp_wav/
 run/
 *.log
+
+__pycache__/
+*.pyc
