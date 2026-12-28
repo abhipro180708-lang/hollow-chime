@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Enables Modrinth v3 structured AI disclosures on Hollow Chime (MvIW1YQJ) and
-Echo Compass (UBgFWSJf) using PATCH /v3/project/{id}/disclosures {"set": ...}.
+Enables Modrinth v3 structured AI disclosure (`type: "ai_content"`) on
+Hollow Chime (MvIW1YQJ) and Echo Compass (UBgFWSJf), and verifies persistence.
 """
 import json
 import os
@@ -14,12 +14,6 @@ TARGETS = [
     ("MvIW1YQJ", "Hollow Chime"),
     ("UBgFWSJf", "Echo Compass"),
 ]
-AI_ITEMS = [
-    {"type": "ai_content_code", "description": "Developed with AI pair-programming assistance."},
-    {"type": "ai_content_assets", "description": "512x512 cover icon was generated with AI assistance."},
-    {"type": "ai_content_text", "description": "Project description drafted with AI assistance."},
-]
-AI_CODES = ["ai_content_code", "ai_content_assets", "ai_content_text"]
 
 
 def http_req(url, method="GET", headers=None, data=None):
@@ -35,25 +29,22 @@ def http_req(url, method="GET", headers=None, data=None):
 def set_disclosures(pid, headers, json_headers):
     url = f"https://api.modrinth.com/v3/project/{pid}/disclosures"
     candidates = [
-        {"set": AI_CODES},
-        {"set": ["ai_content"] + AI_CODES},
-        {"set": AI_ITEMS},
-        {"set": [{"disclosure_type": c, "details": d} for c, d in zip(AI_CODES, [
-            "Developed with AI pair-programming assistance.",
-            "512x512 cover icon was generated with AI assistance.",
-            "Project description drafted with AI assistance.",
-        ])]},
+        {"set": [{"type": "ai_content", "parts": ["code", "assets", "text"]}]},
+        {"set": [{"type": "ai_content", "code": True, "assets": True, "text": True}]},
+        {"set": [{"type": "ai_content", "scopes": ["code", "assets", "text"]}]},
+        {"set": [{"type": "ai_content", "content": ["code", "assets", "text"]}]},
+        {"set": [{"type": "ai_content"}]},
     ]
     for payload in candidates:
         try:
-            code, resp = http_req(url, method="PATCH", headers=json_headers, data=json.dumps(payload).encode("utf-8"))
+            code, _ = http_req(url, method="PATCH", headers=json_headers, data=json.dumps(payload).encode("utf-8"))
             _, chk_raw = http_req(url, headers=headers)
             chk = json.loads(chk_raw)
-            print(f"  [PATCH] HTTP {code} payload_keys={list(payload.keys())} sample={str(payload['set'][0])[:60]} -> GET: {chk}")
+            print(f"  [PATCH] HTTP {code} payload={payload} -> GET: {chk}")
             if chk.get("disclosures"):
                 return chk
         except Exception as err:
-            print(f"  [PATCH] err: {str(err)[:260]}")
+            print(f"  [PATCH] payload={payload} -> {str(err)[:300]}")
     _, chk_raw = http_req(url, headers=headers)
     return json.loads(chk_raw)
 
