@@ -157,7 +157,12 @@ def publish_modrinth(jar_path, version_number, release_type):
             "server_side": "required",
             "project_type": "mod",
             "license_id": "MIT",
+            "status": "draft",
             "is_draft": True,
+            "source_url": "https://github.com/abhipro180708-lang/hollow-chime",
+            "issues_url": "https://github.com/abhipro180708-lang/hollow-chime/issues",
+            "initial_versions": [],
+            "gallery_items": [],
         }
 
         body_bytes, content_type = encode_multipart(
