@@ -1,0 +1,114 @@
+name: Build ApexDrive MC 26.1.2
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe or build"
+        required: true
+        default: "probe"
+
+permissions:
+  contents: read
+
+jobs:
+  apexdrive26:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Gradle 9.9.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.2"
+
+      - name: Probe MC 26.1.2 APIs for ApexDrive
+        if: ${{ inputs.mode == 'probe' }}
+        working-directory: apexray-v101
+        run: |
+          gradle dependencies --no-daemon >/dev/null || true
+          MC_JAR=$(find /home/runner/.gradle -name '*26.1.2*.jar' | grep -i minecraft | head -n 1)
+          echo "MC_JAR=$MC_JAR"
+          FAPI_JAR=$(find /home/runner/.gradle -name 'fabric-rendering-v1*.jar' | head -n 1)
+          echo "FAPI_RENDER=$FAPI_JAR"
+          FAPI_NET=$(find /home/runner/.gradle -name 'fabric-networking-api-v1*.jar' | head -n 1)
+          echo "FAPI_NET=$FAPI_NET"
+          echo "=== EntityType.Builder.build ==="
+          javap -cp "$MC_JAR" -p 'net.minecraft.world.entity.EntityType$Builder' | grep -E "create\(|build\(|sized\("
+          echo "=== EntityType.create ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.EntityType | grep -E "create\(" | head -n 12
+          echo "=== Item.Properties ==="
+          javap -cp "$MC_JAR" -p 'net.minecraft.world.item.Item$Properties' | grep -E "setId|stacksTo|rarity"
+          echo "=== Item.appendHoverText ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.item.Item | grep -E "appendHoverText|useOn|interactLivingEntity"
+          echo "=== Mob save/load ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.Mob | grep -E "SaveData|saveWithoutId|load\(|defineSynchedData|registerGoals|getControllingPassenger|mobInteract"
+          echo "=== Entity save/load ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.Entity | grep -E "SaveData|saveWithoutId|load\(|getPassengerAttachmentPoint|isInvulnerableTo|onBelowWorld" | head -n 20
+          echo "=== LivingEntity ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.LivingEntity | grep -E "travel\(|decreaseAirSupply|hurtServer|causeFallDamage|getHurtSound|createLivingAttributes"
+          echo "=== EntityRenderer ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.EntityRenderer | head -n 40
+          echo "=== EntityRenderState ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.state.EntityRenderState | head -n 20
+          echo "=== ModelPart render ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.ModelPart | grep -E "render\(|getChild\(|hasChild\(|setPos\(|xRot|yRot|zRot"
+          echo "=== PartPose / CubeListBuilder ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.PartPose | head -n 12
+          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.builders.CubeListBuilder | head -n 12
+          echo "=== LayerDefinition ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.builders.LayerDefinition | head -n 10
+          echo "=== RenderTypes ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.rendertype.RenderTypes 2>/dev/null | grep -iE "entityCutout|entitySolid" || javap -cp "$MC_JAR" -p net.minecraft.client.renderer.RenderType 2>/dev/null | grep -iE "entityCutout|entitySolid" || true
+          echo "=== SubmitNodeCollector ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.SubmitNodeCollector 2>/dev/null | grep -iE "submitModel|submitCustom" || true
+          echo "=== ServerPlayer / Player sendMessage ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.player.Player | grep -iE "displayClientMessage|sendOverlayMessage|sendSystemMessage"
+          echo "=== DamageTypes / ServerLevel.sendParticles ==="
+          javap -cp "$MC_JAR" -p net.minecraft.server.level.ServerLevel | grep -iE "sendParticles" | head -n 6
+          echo "=== EntityDimensions / EntityType register ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.EntityType | grep -E "PLAYER|HORSE|PIG|CHICKEN|COW|SQUID|BLAZE|PHANTOM|IRON_GOLEM|RAVAGER" | head -n 12
+          echo "=== Component / Tooltip ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.item.component.TooltipDisplay 2>/dev/null || true
+          echo "=== CompoundTag getters ==="
+          javap -cp "$MC_JAR" -p net.minecraft.nbt.CompoundTag | grep -E "getString|getInt|getBoolean|getCompound|contains\(|putString|putInt|putBoolean|put\(" | head -n 20
+          echo "=== ValueInput/ValueOutput ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.ValueInput 2>/dev/null | head -n 15 || true
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.TagValueInput 2>/dev/null | head -n 10 || true
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.TagValueOutput 2>/dev/null | head -n 10 || true
+          echo "=== Fabric Render & KeyMapping & ItemGroup ==="
+          find /home/runner/.gradle -name 'fabric-rendering-v1*.jar' -o -name 'fabric-object-builder-api-v1*.jar' -o -name 'fabric-item-group-api-v1*.jar' -o -name 'fabric-creative-tab-api-v1*.jar' | head -n 20
+          echo "=== EntityRendererRegistry ==="
+          for j in $(find /home/runner/.gradle -name 'fabric-rendering-v1*.jar'); do
+            jar tf "$j" | grep -iE "EntityRenderer|Render" | head -n 10
+          done
+          for j in $(find /home/runner/.gradle -name 'fabric-creative-tab*.jar' -o -name 'fabric-item-group*.jar'); do
+            jar tf "$j" | grep -iE "Builder|Tab|Group" | head -n 10
+          done
+          echo "=== DamageSource / Attributes ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.ai.attributes.Attributes | grep -E "MAX_HEALTH|MOVEMENT_SPEED|KNOCKBACK_RESISTANCE|STEP_HEIGHT"
+
+      - name: Build ApexDrive MC 26.1.2
+        if: ${{ inputs.mode == 'build' }}
+        working-directory: apexdrive-26
+        run: |
+          gradle build --no-daemon
+          ls -lh build/libs/
+          JAR="build/libs/apexdrive-1.0.0+mc26.1.2.jar"
+          jar tf "$JAR" | head -n 60
+          unzip -p "$JAR" fabric.mod.json
+          echo ""
+
+      - name: Upload built ApexDrive 26.1.2 JAR
+        if: ${{ inputs.mode == 'build' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: apexdrive-26.1.2
+          path: apexdrive-26/build/libs/apexdrive-1.0.0+mc26.1.2.jar
