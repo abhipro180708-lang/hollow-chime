@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "hollowchime:block/cracked_bell_top",
+    "bottom": "hollowchime:block/cracked_bell_top",
+    "side": "hollowchime:block/cracked_bell"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "item.hollowchime.tuning_chime": "Copper Tuning Chime",
+  "item.hollowchime.hush_charm": "Hush Charm",
+  "block.hollowchime.cracked_bell": "Cracked Bronze Bell",
+  "entity.hollowchime.chime_wraith": "Bell Wraith",
+  "itemGroup.hollowchime.main": "Hollow Chime",
+  "subtitles.hollowchime.hollow_toll": "Distant hollow bell tolls",
+  "subtitles.hollowchime.cracked_bell_ring": "Cracked bronze bell shudders",
+  "subtitles.hollowchime.echo_whisper": "Something echoes behind you",
+  "subtitles.hollowchime.chime_pulse": "Tuning chime resonates",
+  "subtitles.hollowchime.wraith_vanish": "Bell Wraith dissolves",
+  "subtitles.hollowchime.heartbeat_low": "Heartbeat quickens",
+  "tooltip.hollowchime.tuning_chime": "Right-click to gauge Resonance or banish a nearby Bell Wraith",
+  "tooltip.hollowchime.hush_charm": "Quiets your steps and slows Resonance while carried",
+  "tooltip.hollowchime.cracked_bell": "Right-click to toll the cursed bell early"
+}

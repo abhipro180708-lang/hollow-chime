@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "hollowchime",
+  "version": "${version}",
+  "name": "Hollow Chime",
+  "description": "An original acoustic-memory horror mod. Your noise builds Resonance, replays pitch-shifted echoes behind you, and wakes the Bell Wraith from the dark.",
+  "authors": [
+    "apex abhi"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/hollowchime/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.hollowchime.HollowChimeMod"
+    ],
+    "client": [
+      "dev.hollowchime.client.HollowChimeClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
