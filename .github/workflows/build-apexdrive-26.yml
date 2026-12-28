@@ -33,67 +33,72 @@ jobs:
         if: ${{ inputs.mode == 'probe' }}
         working-directory: apexray-v101
         run: |
-          gradle dependencies --no-daemon >/dev/null || true
-          MC_JAR=$(find /home/runner/.gradle -name '*26.1.2*.jar' | grep -i minecraft | head -n 1)
-          echo "MC_JAR=$MC_JAR"
-          FAPI_JAR=$(find /home/runner/.gradle -name 'fabric-rendering-v1*.jar' | head -n 1)
-          echo "FAPI_RENDER=$FAPI_JAR"
-          FAPI_NET=$(find /home/runner/.gradle -name 'fabric-networking-api-v1*.jar' | head -n 1)
-          echo "FAPI_NET=$FAPI_NET"
-          echo "=== EntityType.Builder.build ==="
-          javap -cp "$MC_JAR" -p 'net.minecraft.world.entity.EntityType$Builder' | grep -E "create\(|build\(|sized\("
-          echo "=== EntityType.create ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.entity.EntityType | grep -E "create\(" | head -n 12
-          echo "=== Item.Properties ==="
-          javap -cp "$MC_JAR" -p 'net.minecraft.world.item.Item$Properties' | grep -E "setId|stacksTo|rarity"
-          echo "=== Item.appendHoverText ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.item.Item | grep -E "appendHoverText|useOn|interactLivingEntity"
-          echo "=== Mob save/load ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.entity.Mob | grep -E "SaveData|saveWithoutId|load\(|defineSynchedData|registerGoals|getControllingPassenger|mobInteract"
-          echo "=== Entity save/load ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.entity.Entity | grep -E "SaveData|saveWithoutId|load\(|getPassengerAttachmentPoint|isInvulnerableTo|onBelowWorld" | head -n 20
-          echo "=== LivingEntity ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.entity.LivingEntity | grep -E "travel\(|decreaseAirSupply|hurtServer|causeFallDamage|getHurtSound|createLivingAttributes"
-          echo "=== EntityRenderer ==="
-          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.EntityRenderer | head -n 40
-          echo "=== EntityRenderState ==="
-          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.state.EntityRenderState | head -n 20
-          echo "=== ModelPart render ==="
-          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.ModelPart | grep -E "render\(|getChild\(|hasChild\(|setPos\(|xRot|yRot|zRot"
-          echo "=== PartPose / CubeListBuilder ==="
-          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.PartPose | head -n 12
-          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.builders.CubeListBuilder | head -n 12
-          echo "=== LayerDefinition ==="
-          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.builders.LayerDefinition | head -n 10
-          echo "=== RenderTypes ==="
-          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.rendertype.RenderTypes 2>/dev/null | grep -iE "entityCutout|entitySolid" || javap -cp "$MC_JAR" -p net.minecraft.client.renderer.RenderType 2>/dev/null | grep -iE "entityCutout|entitySolid" || true
+          MC_JAR=$(find /home/runner/.gradle -name '*26.1.2*.jar' | grep -i minecraft | head -n 1 || true)
+          if [ -z "$MC_JAR" ]; then gradle dependencies --no-daemon >/dev/null || true; MC_JAR=$(find /home/runner/.gradle -name '*26.1.2*.jar' | grep -i minecraft | head -n 1); fi
           echo "=== SubmitNodeCollector ==="
-          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.SubmitNodeCollector 2>/dev/null | grep -iE "submitModel|submitCustom" || true
-          echo "=== ServerPlayer / Player sendMessage ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.entity.player.Player | grep -iE "displayClientMessage|sendOverlayMessage|sendSystemMessage"
-          echo "=== DamageTypes / ServerLevel.sendParticles ==="
-          javap -cp "$MC_JAR" -p net.minecraft.server.level.ServerLevel | grep -iE "sendParticles" | head -n 6
-          echo "=== EntityDimensions / EntityType register ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.entity.EntityType | grep -E "PLAYER|HORSE|PIG|CHICKEN|COW|SQUID|BLAZE|PHANTOM|IRON_GOLEM|RAVAGER" | head -n 12
-          echo "=== Component / Tooltip ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.item.component.TooltipDisplay 2>/dev/null || true
-          echo "=== CompoundTag getters ==="
-          javap -cp "$MC_JAR" -p net.minecraft.nbt.CompoundTag | grep -E "getString|getInt|getBoolean|getCompound|contains\(|putString|putInt|putBoolean|put\(" | head -n 20
-          echo "=== ValueInput/ValueOutput ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.ValueInput 2>/dev/null | head -n 15 || true
-          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.TagValueInput 2>/dev/null | head -n 10 || true
-          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.TagValueOutput 2>/dev/null | head -n 10 || true
-          echo "=== Fabric Render & KeyMapping & ItemGroup ==="
-          find /home/runner/.gradle -name 'fabric-rendering-v1*.jar' -o -name 'fabric-object-builder-api-v1*.jar' -o -name 'fabric-item-group-api-v1*.jar' -o -name 'fabric-creative-tab-api-v1*.jar' | head -n 20
-          echo "=== EntityRendererRegistry ==="
-          for j in $(find /home/runner/.gradle -name 'fabric-rendering-v1*.jar'); do
-            jar tf "$j" | grep -iE "EntityRenderer|Render" | head -n 10
-          done
-          for j in $(find /home/runner/.gradle -name 'fabric-creative-tab*.jar' -o -name 'fabric-item-group*.jar'); do
-            jar tf "$j" | grep -iE "Builder|Tab|Group" | head -n 10
-          done
-          echo "=== DamageSource / Attributes ==="
-          javap -cp "$MC_JAR" -p net.minecraft.world.entity.ai.attributes.Attributes | grep -E "MAX_HEALTH|MOVEMENT_SPEED|KNOCKBACK_RESISTANCE|STEP_HEIGHT"
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.SubmitNodeCollector
+          echo "=== OrderedSubmitNodeCollector ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.OrderedSubmitNodeCollector | head -n 40 || true
+          echo "=== CustomGeometryRenderer ==="
+          javap -cp "$MC_JAR" -p 'net.minecraft.client.renderer.SubmitNodeCollector$CustomGeometryRenderer' 2>/dev/null || true
+          echo "=== PartPose ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.PartPose
+          echo "=== CubeListBuilder addBox ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.builders.CubeListBuilder | grep "addBox("
+          echo "=== ModelPart fields ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.model.geom.ModelPart | head -n 25
+          echo "=== Fabric CreativeModeTab ==="
+          CT_JAR=$(find /home/runner/.gradle -name 'fabric-creative-tab-api-v1*.jar' | head -n 1)
+          javap -cp "$CT_JAR" -p net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab
+          echo "=== Fabric EntityRendererRegistry ==="
+          FR_JAR=$(find /home/runner/.gradle -name 'fabric-rendering-v1*.jar' | head -n 1)
+          jar tf "$FR_JAR" | grep -iE "EntityRenderer" || true
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.EntityRenderers | head -n 15
+          echo "=== FabricEntityAttributes / Mob ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.EntityType | grep -E "ENDER_DRAGON|WITHER|WARDEN|ELDER_GUARDIAN|ARMOR_STAND|GLOW_SQUID|DOLPHIN|TURTLE|AXOLOTL|COD|SALMON|PUFFERFISH|TROPICAL_FISH|GUARDIAN|DONKEY|MULE|CAMEL|LLAMA|TRADER_LLAMA|SKELETON_HORSE|ZOMBIE_HORSE|RABBIT|CAT|OCELOT|ARMADILLO|PARROT|BAT|BEE|ALLAY|VEX|MOOSHROOM|HOGLIN|ZOGLIN|SNIFFER|POLAR_BEAR|PANDA|GHAST|STRIDER|SHULKER|BREEZE|ENDERMAN|MAGMA_CUBE|WITHER_SKELETON"
+          echo "=== PlayerInput / zz/xx ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.LivingEntity | grep -E "zza|xxa|yya|setSpeed\(|getSpeed\(|getHealth|heal\(|removeAllPassengers|discard\("
+          echo "=== Entity damageSources / discard ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.Entity | grep -E "damageSources|discard\(|startRiding|setPos\(|snapTo|absSnapTo|setYRot|setXRot|getYRot|getXRot|setYBodyRot|setYHeadRot|hurtTime|getDeltaMovement|setDeltaMovement|onGround\(|isInWater\(|isUnderWater\(|isInLava\(|isOnFire\(|move\(" | head -n 35
+          echo "=== ResourceKey / Identifier ==="
+          javap -cp "$MC_JAR" -p net.minecraft.core.registries.Registries | grep -E "ENTITY_TYPE|ITEM|CREATIVE_MODE_TAB|SOUND_EVENT"
+          echo "=== MobEntity load/save & Entity.save ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.Entity | grep -E "save\(|saveWithoutId|load\(|getType\(|getName\(|hasCustomName|getCustomName" | head -n 15
+          echo "=== ValueOutput / ValueInput extra ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.ValueOutput | grep -E "put|store" | head -n 15
+          echo "=== TagValueOutput buildResult ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.storage.TagValueOutput | grep -E "buildResult|put" | head -n 10
+          echo "=== ProblemReporter ==="
+          javap -cp "$MC_JAR" -p net.minecraft.util.ProblemReporter | head -n 15
+          echo "=== FabricEntityType / ServerPlayNetworking ==="
+          FN_JAR=$(find /home/runner/.gradle -name 'fabric-networking-api-v1*.jar' | head -n 1)
+          javap -cp "$FN_JAR" -p net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking | head -n 15
+          echo "=== Commands / CommandRegistrationCallback ==="
+          javap -cp "$MC_JAR" -p net.minecraft.commands.Commands | grep -E "literal|argument|hasPermission|LEVEL" | head -n 10
+          echo "=== UseEntityCallback / KeyMappingHelper ==="
+          FE_JAR=$(find /home/runner/.gradle -name 'fabric-events-interaction-v0*.jar' | head -n 1)
+          javap -cp "$FE_JAR" -p net.fabricmc.fabric.api.event.player.UseEntityCallback | head -n 10
+          echo "=== ParticleTypes ==="
+          javap -cp "$MC_JAR" -p net.minecraft.core.particles.ParticleTypes | grep -E "FLAME|SOUL_FIRE_FLAME|ELECTRIC_SPARK|CLOUD|SPLASH|END_ROD|SMOKE|HAPPY_VILLAGER"
+          echo "=== DamageTypes ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.damagesource.DamageTypes | grep -E "LAVA|IN_FIRE|ON_FIRE|HOT_FLOOR"
+          echo "=== ItemStack / DataComponent / MobEffects ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.effect.MobEffects | grep -E "WATER_BREATHING|FIRE_RESISTANCE"
+          echo "=== SoundEvents / BuiltInRegistries ==="
+          javap -cp "$MC_JAR" -p net.minecraft.core.registries.BuiltInRegistries | grep -E "SOUND_EVENT|ENTITY_TYPE|ITEM|CREATIVE_MODE_TAB"
+          echo "=== Built-in Hostile/Monster ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.monster.Monster | head -n 10
+          echo "=== TextureAtlas / EntityRendererProvider ==="
+          javap -cp "$MC_JAR" -p 'net.minecraft.client.renderer.entity.state.EntityRenderState' | grep -E "lightCoords|outlineColor"
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.texture.OverlayTexture | head -n 10
+          echo "=== Player.giveItemStack / getInventory ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.player.Inventory | grep -E "add\(" | head -n 6
+          echo "=== Player.isShiftKeyDown / isSprinting / getAbilities ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.player.Player | grep -E "getAbilities|isCreative"
+          echo "=== Entity.isShiftKeyDown / spawnAtLocation ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.Entity | grep -E "isShiftKeyDown|isSprinting|spawnAtLocation"
+          echo "=== MobEntity isHostile / drop ==="
+          javap -cp "$MC_JAR" -p net.minecraft.world.entity.LivingEntity | grep -E "spawnAtLocation|isDeadOrDying|hurtTime"
 
       - name: Build ApexDrive MC 26.1.2
         if: ${{ inputs.mode == 'build' }}
