@@ -63,7 +63,7 @@ jobs:
           echo ""
           echo "=== Classfile major version check ==="
           TMPD=$(mktemp -d)
-          unzip -q "$JAR" "com/apexray/*.class" "com/apexray/*/*.class" -d "$TMPD"
+          unzip -q "$JAR" -d "$TMPD"
           for cls in $(find "$TMPD" -name '*.class' | sort); do
             echo "$(basename "$cls"): $(javap -v "$cls" | grep 'major version' | head -n 1)"
           done
@@ -82,12 +82,12 @@ jobs:
         if: ${{ inputs.mode == 'build' }}
         run: |
           MC_JAR=$(find /home/runner/.gradle -name '*26.1.2*.jar' | grep -i minecraft | head -n 1)
-          javap -cp "$MC_JAR" -s -p net.minecraft.client.renderer.LightmapRenderStateExtractor | grep -q "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V"
-          javap -cp "$MC_JAR" -s -p net.minecraft.client.renderer.GameRenderer | grep -q "(Lnet/minecraft/world/entity/LivingEntity;F)F"
-          javap -cp "$MC_JAR" -s -p net.minecraft.client.OptionInstance | grep -q "descriptor: ()Ljava/lang/Object;"
-          javap -cp "$MC_JAR" -s -p net.minecraft.world.entity.LivingEntity | grep -q "(Lnet/minecraft/core/Holder;)Z"
-          javap -cp "$MC_JAR" -s -p net.minecraft.world.entity.LivingEntity | grep -q "(Lnet/minecraft/core/Holder;)Lnet/minecraft/world/effect/MobEffectInstance;"
-          javap -cp "$MC_JAR" -s -p net.minecraft.client.renderer.chunk.RenderSectionRegion | grep -q "(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
+          javap -cp "$MC_JAR" -s -p net.minecraft.client.renderer.LightmapRenderStateExtractor | grep -A 1 "extract(" | grep -q "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V"
+          javap -cp "$MC_JAR" -s -p net.minecraft.client.renderer.GameRenderer | grep -A 1 "getNightVisionScale(" | grep -q "(Lnet/minecraft/world/entity/LivingEntity;F)F"
+          javap -cp "$MC_JAR" -s -p net.minecraft.client.OptionInstance | grep -A 1 "public T get()" | grep -q "descriptor: ()Ljava/lang/Object;"
+          javap -cp "$MC_JAR" -s -p net.minecraft.world.entity.LivingEntity | grep -A 1 "hasEffect(" | grep -q "(Lnet/minecraft/core/Holder;)Z"
+          javap -cp "$MC_JAR" -s -p net.minecraft.world.entity.LivingEntity | grep -A 1 "getEffect(" | grep -q "(Lnet/minecraft/core/Holder;)Lnet/minecraft/world/effect/MobEffectInstance;"
+          javap -cp "$MC_JAR" -s -p net.minecraft.client.renderer.chunk.RenderSectionRegion | grep -A 1 "getBlockState(" | grep -q "(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
           echo "ALL 6 MIXIN TARGET DESCRIPTORS MATCH MC 26.1.2 VERBATIM!"
 
       - name: Upload built JAR artifact
