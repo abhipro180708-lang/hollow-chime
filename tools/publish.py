@@ -303,13 +303,16 @@ def resolve_curseforge_game_versions(token):
             ids.append(entry["id"])
 
     if not ids:
-        raise RuntimeError("Could not resolve CurseForge game version IDs for 1.21.1 / Fabric / Java 21.")
+        raise RuntimeError(
+            "Could not resolve CurseForge game version IDs for 1.21.1 / Fabric / Java 21. "
+            f"Types matched: mc={mc_type_ids}, loader={loader_type_ids}, java={java_type_ids}"
+        )
     return sorted(set(ids))
 
 
 def publish_curseforge(jar_path, version_number, release_type):
     token = os.environ.get("CURSEFORGE_TOKEN", "").strip()
-    project_id = os.environ.get("CURSEFORGE_PROJECT_ID", "").strip()
+    project_id = os.environ.get("CURSEFORGE_PROJECT_ID", "").strip() or "1910865"
     if not token or not project_id:
         print(
             "[CurseForge] Skipping (set both CURSEFORGE_TOKEN and CURSEFORGE_PROJECT_ID "
@@ -317,7 +320,8 @@ def publish_curseforge(jar_path, version_number, release_type):
         )
         return
 
-    print(f"[CurseForge] Looking up game version IDs for 1.21.1 + Fabric + Java 21...")
+    print(f"[CurseForge] Uploading to project ID {project_id}...")
+    print("[CurseForge] Looking up game version IDs for 1.21.1 + Fabric + Java 21...")
     version_ids = resolve_curseforge_game_versions(token)
     print(f"[CurseForge] Using game version IDs: {version_ids}")
 
