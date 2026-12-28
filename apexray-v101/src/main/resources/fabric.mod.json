@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "apexray",
+  "version": "${version}",
+  "name": "ApexRay",
+  "description": "High-performance clean X-Ray mod with built-in Night Vision / Fullbright for Minecraft Fabric by Apex Abhi. Toggle with B key.",
+  "authors": [
+    "Apex Abhi"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/apexray/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.apexray.client.ApexRayClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "apexray.client.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "apexray.sodium.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": ">=26.1 <26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
