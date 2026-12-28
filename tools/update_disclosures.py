@@ -13,6 +13,9 @@ USER_AGENT = "apex-abhi/mod-publisher/1.0.0 (disclosure-setter)"
 TARGETS = [
     ("MvIW1YQJ", "Hollow Chime"),
     ("UBgFWSJf", "Echo Compass"),
+    ("RuD6IGbK", "ApexOreEsp"),
+    ("HliSB1dr", "ApexESP"),
+    ("vtpTea8P", "ApexRay"),
 ]
 
 
