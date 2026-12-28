@@ -244,6 +244,20 @@ def publish_modrinth(jar_path, version_number, release_type):
                 except Exception as env_err:
                     print(f"[Modrinth] v3 env attempt note: {env_err}")
 
+        try:
+            http_request(
+                f"https://api.modrinth.com/v3/project/{project_id}/disclosures",
+                method="PATCH",
+                headers=patch_headers,
+                data=json.dumps({
+                    "set": [{"type": "ai_content", "uses": ["code", "assets", "text"]}],
+                    "remove": [],
+                }).encode("utf-8"),
+            )
+            print("[Modrinth] Enabled AI disclosure (code, assets, text) via v3.")
+        except Exception as disc_err:
+            print(f"[Modrinth] AI disclosure note: {disc_err}")
+
         code, _ = http_request(
             f"https://api.modrinth.com/v2/project/{project_id}",
             method="PATCH",

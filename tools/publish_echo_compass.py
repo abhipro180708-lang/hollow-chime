@@ -218,6 +218,19 @@ def publish_modrinth():
             "server_side": "required",
         }).encode("utf-8"),
     )
+    try:
+        http_request(
+            f"https://api.modrinth.com/v3/project/{project_id}/disclosures",
+            method="PATCH",
+            headers=patch_headers,
+            data=json.dumps({
+                "set": [{"type": "ai_content", "uses": ["code", "assets", "text"]}],
+                "remove": [],
+            }).encode("utf-8"),
+        )
+        print("[Modrinth] Enabled AI disclosure (code, assets, text) via v3.")
+    except Exception as disc_err:
+        print(f"[Modrinth] AI disclosure note: {disc_err}")
     if os.environ.get("MODRINTH_SUBMIT_REVIEW", "true").lower() == "true":
         code, _ = http_request(
             f"https://api.modrinth.com/v2/project/{project_id}",
