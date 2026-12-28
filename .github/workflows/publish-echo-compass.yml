@@ -1,0 +1,43 @@
+name: Publish Echo Compass
+
+on:
+  workflow_dispatch:
+    inputs:
+      echo_modrinth_project_id:
+        description: "Existing Modrinth project ID (leave blank to create new)"
+        required: false
+        default: ""
+      echo_curseforge_project_id:
+        description: "CurseForge numerical project ID for Echo Compass"
+        required: false
+        default: ""
+      submit_modrinth_review:
+        description: "Submit Modrinth project for review immediately?"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  publish-echo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout publisher scripts
+        uses: actions/checkout@v4
+
+      - name: Checkout Echo Compass release repo
+        uses: actions/checkout@v4
+        with:
+          repository: abhipro180708-lang/echo-compass
+          path: echo-compass
+
+      - name: Publish Echo Compass to Modrinth & CurseForge
+        env:
+          ECHO_DIR: echo-compass
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          ECHO_MODRINTH_PROJECT_ID: ${{ inputs.echo_modrinth_project_id }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          ECHO_CURSEFORGE_PROJECT_ID: ${{ inputs.echo_curseforge_project_id }}
+          MODRINTH_SUBMIT_REVIEW: ${{ inputs.submit_modrinth_review || 'true' }}
+        run: python3 tools/publish_echo_compass.py
