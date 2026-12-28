@@ -138,7 +138,7 @@ def publish_modrinth(jar_path, version_number, release_type):
         "Authorization": token,
         "User-Agent": USER_AGENT,
     }
-    project_id = os.environ.get("MODRINTH_PROJECT_ID", "").strip()
+    project_id = os.environ.get("MODRINTH_PROJECT_ID", "").strip() or "MvIW1YQJ"
 
     if not project_id:
         print("[Modrinth] Creating brand-new project 'Hollow Chime'...")
@@ -200,6 +200,29 @@ def publish_modrinth(jar_path, version_number, release_type):
         print(f"[Modrinth] Created draft project! ID: {project_id} | Slug: {project.get('slug')}")
     else:
         print(f"[Modrinth] Using existing project ID: {project_id}")
+
+    # Skip duplicate version upload if this version_number already exists
+    try:
+        _, existing_raw = http_request(
+            f"https://api.modrinth.com/v2/project/{project_id}/version",
+            headers=headers,
+        )
+        existing_versions = json.loads(existing_raw)
+        if any(v.get("version_number") == version_number for v in existing_versions):
+            print(f"[Modrinth] Version {version_number} already exists on {project_id} — skipping duplicate upload.")
+            if os.environ.get("MODRINTH_SUBMIT_REVIEW", "false").lower() == "true":
+                patch_headers = dict(headers)
+                patch_headers["Content-Type"] = "application/json"
+                http_request(
+                    f"https://api.modrinth.com/v2/project/{project_id}",
+                    method="PATCH",
+                    headers=patch_headers,
+                    data=json.dumps({"status": "processing"}).encode("utf-8"),
+                )
+                print("[Modrinth] Submitted project for moderation review!")
+            return
+    except Exception as e:
+        print(f"[Modrinth] Version check warning (continuing): {e}")
 
     # Upload JAR version
     with open(jar_path, "rb") as f:
