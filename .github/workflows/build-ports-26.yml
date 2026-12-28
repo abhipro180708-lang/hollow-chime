@@ -29,24 +29,39 @@ jobs:
         with:
           gradle-version: "9.9.2"
 
-      - name: Probe 26.4.1 renamed symbols
+      - name: Probe 26.4.1 BlockSoundSets & EntityRenderers
         if: ${{ inputs.mode == 'probe' }}
         working-directory: echo-compass-26
         run: |
           MC_JAR=$(find /home/runner/.gradle -name '*26.4.1*.jar' | grep -i minecraft | head -n 1 || true)
           if [ -z "$MC_JAR" ]; then gradle dependencies --no-daemon -Pmc_version=26.4.1 -Pfapi_version=0.170.1+26.4.1 >/dev/null || true; MC_JAR=$(find /home/runner/.gradle -name '*26.4.1*.jar' | grep -i minecraft | head -n 1); fi
-          echo "MC_JAR=$MC_JAR"
-          echo "=== BlockBehaviour.Properties sound( ==="
-          javap -cp "$MC_JAR" -p 'net.minecraft.world.level.block.state.BlockBehaviour$Properties' | grep -i "sound("
-          echo "=== SoundTypes/SoundType class ==="
-          jar tf "$MC_JAR" | grep -iE "SoundType|SoundGroup" | head -n 10
-          echo "=== SoundEvents stone/gravel break/step ==="
-          javap -cp "$MC_JAR" -p net.minecraft.sounds.SoundEvents | grep -iE "STONE.*BREAK|GRAVEL.*STEP|FIRE_EXTINGUISH" | head -n 15
-          echo "=== Fabric 26.4.1 rendering-v1 entity renderer classes ==="
-          FR_JAR=$(find /home/runner/.gradle -name 'fabric-rendering-v1*26.4*' -o -name 'fabric-rendering-v1*.jar' | sort | tail -n 3)
-          for j in $FR_JAR; do
+          echo "=== BlockSoundSets ==="
+          jar tf "$MC_JAR" | grep -i "BlockSoundSet" | head -n 10
+          javap -cp "$MC_JAR" -p net.minecraft.world.level.block.sounds.BlockSoundSets 2>/dev/null | grep -iE "COPPER|AMETHYST|STONE|GRAVEL" | head -n 15 || true
+          echo "=== EntityRenderers public ==="
+          javap -cp "$MC_JAR" -p net.minecraft.client.renderer.entity.EntityRenderers | head -n 10
+          echo "=== Fabric 26.4.1 rendering-v1 api classes ==="
+          FR_JAR=$(find /home/runner/.gradle -name 'fabric-rendering-v1-30*.jar' | head -n 1)
+          jar tf "$FR_JAR" | grep "api/client/rendering" | head -n 30 || true
+          echo "=== Fabric 26.4.1 object-builder / entity ==="
+          for j in $(find /home/runner/.gradle -name 'fabric-rendering-v1-30*.jar' -o -name 'fabric-client-entity*.jar'); do
             echo "--- $j ---"
-            jar tf "$j" | grep -iE "EntityRenderer|ModelLayer" | head -n 15
+            jar tf "$j" | grep "api/" | head -n 15
+          done
+          echo "=== EntityRendererRegistry in ALL 26.4.1 fapi jars ==="
+          for j in $(find /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api -name '*d014d2f6ed*.jar' -o -name '*26.4*.jar' | head -n 60); do
+            HIT=$(jar tf "$j" 2>/dev/null | grep -i "EntityRendererRegistry" || true)
+            if [ -n "$HIT" ]; then echo "FOUND in $j: $HIT"; fi
+          done
+          echo "=== ApexRay 26.4.1 descriptors ==="
+          javap -cp "$MC_JAR" -s -p net.minecraft.client.renderer.LightmapRenderStateExtractor 2>/dev/null | grep -A 1 "extract(" || true
+          javap -cp "$MC_JAR" -s -p net.minecraft.client.renderer.GameRenderer | grep -A 1 "getNightVisionScale(" || true
+          javap -cp "$MC_JAR" -s -p net.minecraft.client.OptionInstance | grep -A 1 "public T get()" || true
+          javap -cp "$MC_JAR" -s -p net.minecraft.client.renderer.chunk.RenderSectionRegion | grep -A 1 "getBlockState(" || true
+          echo "=== Fabric API 26.4.1 keymapping & level render ==="
+          for j in $(find /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api -name '*.jar' | grep -E "rendering|key-mapping" | sort | tail -n 6); do
+            echo "--- $(basename "$j") ---"
+            jar tf "$j" | grep -iE "KeyMapping|LevelRenderEvents|EntityRenderer" | head -n 10
           done
 
       - name: Build Echo Compass 26.1.2
