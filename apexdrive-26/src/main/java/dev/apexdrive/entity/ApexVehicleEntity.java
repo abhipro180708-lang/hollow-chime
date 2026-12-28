@@ -1,5 +1,6 @@
 package dev.apexdrive.entity;
 
+import dev.apexdrive.registry.ModEntities;
 import dev.apexdrive.registry.ModItems;
 import dev.apexdrive.registry.ModSounds;
 import net.minecraft.core.BlockPos;
@@ -78,6 +79,7 @@ public class ApexVehicleEntity extends Mob {
     private int moveFuelCounter = 0;
     private int engineSoundTimer = 0;
     private int hudUpdateTimer = 0;
+    private int weaponCooldown = 0;
 
     public float wheelSpin = 0f;
     public float prevWheelSpin = 0f;
@@ -229,6 +231,138 @@ public class ApexVehicleEntity extends Mob {
             sw.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 0.5, this.getZ(), 18, 0.4, 0.25, 0.4, 0.08);
             sw.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 0.4, this.getZ(), 10, 0.35, 0.2, 0.35, 0.05);
         }
+    }
+
+    public int getWeaponCooldown() {
+        return this.weaponCooldown;
+    }
+
+    public void fireWeapon(Player rider) {
+        if (this.level().isClientSide() || !(this.level() instanceof ServerLevel sw)) {
+            return;
+        }
+        if (this.weaponCooldown > 0) {
+            return;
+        }
+        VehicleType type = getVehicleType();
+        int fuelCost = type.weaponCooldownTicks <= 9 ? 2 : 5;
+        if (this.getFuel() < fuelCost) {
+            rider.sendOverlayMessage(Component.literal("§cLow Fuel for weapons! Refuel with Coal / Redstone / Blaze Powder."));
+            return;
+        }
+        this.setFuel(this.getFuel() - fuelCost);
+        this.weaponCooldown = type.weaponCooldownTicks;
+
+        Vec3 aim = rider.getViewVector(1.0f).normalize();
+        Vec3 right = aim.cross(new Vec3(0.0, 1.0, 0.0));
+        if (right.lengthSqr() < 1.0E-4) {
+            right = new Vec3(1.0, 0.0, 0.0);
+        } else {
+            right = right.normalize();
+        }
+        Vec3 muzzle = new Vec3(this.getX(), this.getY() + Math.max(0.85, type.rideHeight * 0.9), this.getZ())
+                .add(aim.scale(1.65));
+
+        switch (type) {
+            case BUGGY -> {
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.ROCKET, muzzle.add(right.scale(-0.65)), aim.scale(1.15), 6f, 2.2f, 70, false, false, false);
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.ROCKET, muzzle.add(right.scale(0.65)), aim.scale(1.15), 6f, 2.2f, 70, false, false, false);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.MISSILE_LAUNCH, SoundSource.NEUTRAL, 0.9f, 1.1f);
+            }
+            case KART -> {
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.FIREBALL, muzzle, aim.scale(1.05).add(0, 0.08, 0), 7f, 2.2f, 65, false, true, false);
+                Vec3 boost = new Vec3(aim.x, 0.0, aim.z);
+                if (boost.lengthSqr() > 1.0E-4) {
+                    this.setDeltaMovement(this.getDeltaMovement().add(boost.normalize().scale(0.28)));
+                }
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.MISSILE_LAUNCH, SoundSource.NEUTRAL, 0.85f, 1.25f);
+            }
+            case BIPLANE -> {
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.LASER, muzzle.add(right.scale(-1.15)), aim.scale(1.65), 4f, 1.1f, 55, false, false, false);
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.LASER, muzzle.add(right.scale(1.15)), aim.scale(1.65), 4f, 1.1f, 55, false, false, false);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.RAPID_SHOT, SoundSource.NEUTRAL, 0.7f, 1.2f);
+            }
+            case HYDRO -> {
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.TORPEDO, muzzle, aim.scale(1.2), 9f, 3.0f, 80, false, false, false);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.MISSILE_LAUNCH, SoundSource.NEUTRAL, 0.9f, 0.9f);
+            }
+            case TANK -> {
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.CANNON, muzzle.add(0, 0.25, 0), aim.scale(1.08).add(0, 0.12, 0), 16f, 3.8f, 90, false, true, false);
+                this.setDeltaMovement(this.getDeltaMovement().add(aim.scale(-0.18).multiply(1.0, 0.0, 1.0)));
+                sw.sendParticles(ParticleTypes.EXPLOSION, muzzle.x, muzzle.y, muzzle.z, 1, 0.15, 0.15, 0.15, 0);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.CANNON_BOOM, SoundSource.NEUTRAL, 1.0f, 0.85f);
+            }
+            case HOVER -> {
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.PLASMA_HOMING, muzzle, aim.scale(1.05), 14f, 3.0f, 95, true, false, false);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.PLASMA_FIRE, SoundSource.NEUTRAL, 0.95f, 1.05f);
+            }
+            case CREEPER -> {
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.MORTAR, muzzle.add(0, 0.45, 0), aim.scale(0.95).add(0, 0.30, 0), 12f, 3.6f, 95, false, true, true);
+                sw.sendParticles(ParticleTypes.CLOUD, muzzle.x, muzzle.y, muzzle.z, 8, 0.25, 0.25, 0.25, 0.05);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.CANNON_BOOM, SoundSource.NEUTRAL, 1.0f, 1.15f);
+            }
+            case SPIDER -> {
+                Vec3 leftAim = aim.add(right.scale(-0.08)).normalize();
+                Vec3 rightAim = aim.add(right.scale(0.08)).normalize();
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.VENOM, muzzle.add(right.scale(-0.6)), leftAim.scale(1.1), 6f, 2.0f, 70, false, false, false);
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.VENOM, muzzle.add(right.scale(0.6)), rightAim.scale(1.1), 6f, 2.0f, 70, false, false, false);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.PLASMA_FIRE, SoundSource.NEUTRAL, 0.85f, 1.35f);
+            }
+            case WOLF -> {
+                for (double spread : new double[]{-0.14, 0.0, 0.14}) {
+                    Vec3 dir = aim.add(right.scale(spread)).normalize();
+                    spawnProjectile(sw, rider, ApexProjectileEntity.Style.ROCKET, muzzle.add(right.scale(spread * 2.5)), dir.scale(1.3), 5f, 1.7f, 65, false, false, false);
+                }
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.RAPID_SHOT, SoundSource.NEUTRAL, 0.9f, 0.95f);
+            }
+            case SLIME -> {
+                Vec3 horiz = new Vec3(aim.x, 0.0, aim.z);
+                if (horiz.lengthSqr() > 1.0E-4) {
+                    horiz = horiz.normalize().scale(0.45);
+                }
+                this.setDeltaMovement(horiz.x, 0.65, horiz.z);
+                AABB slamBox = this.getBoundingBox().inflate(4.8, 2.2, 4.8);
+                List<LivingEntity> targets = sw.getEntitiesOfClass(LivingEntity.class, slamBox, e ->
+                        e.isAlive() && e != rider && !(e instanceof ApexVehicleEntity));
+                for (LivingEntity target : targets) {
+                    target.hurtServer(sw, this.damageSources().mobAttack(this), 10.0f);
+                    Vec3 push = target.position().subtract(this.position());
+                    if (push.lengthSqr() > 1.0E-4) {
+                        push = push.normalize().scale(1.05);
+                        target.push(push.x, 0.55, push.z);
+                    }
+                }
+                for (int i = 0; i < 24; i++) {
+                    double ang = (Math.PI * 2.0 * i) / 24.0;
+                    sw.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX() + Math.cos(ang) * 3.0, this.getY() + 0.3, this.getZ() + Math.sin(ang) * 3.0, 2, 0.15, 0.1, 0.15, 0.04);
+                }
+                sw.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.25, this.getZ(), 2, 0.8, 0.2, 0.8, 0.0);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.CANNON_BOOM, SoundSource.NEUTRAL, 0.95f, 1.35f);
+            }
+            case SKELETON -> {
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.BONE, muzzle, aim.scale(1.85), 6f, 0.9f, 60, false, false, false);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.RAPID_SHOT, SoundSource.NEUTRAL, 0.8f, 1.45f);
+            }
+            case GOLEM -> {
+                Vec3 shoulder = muzzle.add(0, 0.45, 0);
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.ROCKET, shoulder.add(right.scale(-0.95)), aim.scale(1.12), 10f, 2.6f, 80, false, false, false);
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.ROCKET, shoulder.add(right.scale(0.95)), aim.scale(1.12), 10f, 2.6f, 80, false, false, false);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.MISSILE_LAUNCH, SoundSource.NEUTRAL, 1.0f, 0.82f);
+            }
+            case ROVER -> {
+                spawnProjectile(sw, rider, ApexProjectileEntity.Style.LASER, muzzle, aim.scale(1.5), 7f, 1.3f, 60, false, false, false);
+                sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.PLASMA_FIRE, SoundSource.NEUTRAL, 0.8f, 1.25f);
+            }
+        }
+    }
+
+    private void spawnProjectile(ServerLevel sw, Player rider, ApexProjectileEntity.Style style,
+                                 Vec3 pos, Vec3 vel, float damage, float blastRadius,
+                                 int maxLife, boolean homing, boolean gravityArc, boolean cluster) {
+        ApexProjectileEntity proj = new ApexProjectileEntity(ModEntities.MISSILE, sw);
+        proj.setPos(pos.x, pos.y, pos.z);
+        proj.configure(style, rider, vel, damage, blastRadius, maxLife, homing, gravityArc, cluster);
+        sw.addFreshEntity(proj);
     }
 
     public boolean revertToMob(ServerLevel level, @Nullable Player player, boolean dropSaddle) {
@@ -414,6 +548,9 @@ public class ApexVehicleEntity extends Mob {
         if (cd > 0) {
             this.entityData.set(NITRO_COOLDOWN, cd - 1);
         }
+        if (this.weaponCooldown > 0) {
+            this.weaponCooldown--;
+        }
 
         if (this.getControllingPassenger() instanceof Player rider) {
             if (isAquaticVariant() && this.isUnderWater()) {
@@ -462,12 +599,22 @@ public class ApexVehicleEntity extends Mob {
                 } else {
                     nitroTxt = "§aREADY";
                 }
+                int fuelCost = type.weaponCooldownTicks <= 9 ? 2 : 5;
+                String wpnTxt;
+                if (this.weaponCooldown > 0) {
+                    wpnTxt = String.format("§7%.1fs", this.weaponCooldown / 20.0f);
+                } else if (getFuel() < fuelCost) {
+                    wpnTxt = "§cNO FUEL";
+                } else {
+                    wpnTxt = "§aREADY";
+                }
                 int kmh = (int) Math.round(speed * 72.0);
                 String fuelColor = getFuelPercent() <= 15 ? "§c" : getFuelPercent() <= 40 ? "§e" : "§a";
                 rider.sendOverlayMessage(Component.literal(
                         "§b" + vName + " §8| §7Fuel: " + fuelColor + getFuelPercent() + "%"
                                 + " §8| §7Spd: §f" + kmh
                                 + " §8| §7Nitro: " + nitroTxt
+                                + " §8| §7Wpn: " + wpnTxt + " §8(R-Click)"
                 ));
             }
         } else {

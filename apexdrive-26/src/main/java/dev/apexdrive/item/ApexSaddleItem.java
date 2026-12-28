@@ -57,12 +57,13 @@ public class ApexSaddleItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(Component.translatable("item.apexdrive.apex_saddle.tooltip").withStyle(ChatFormatting.AQUA));
-        tooltip.accept(Component.literal("§7• Horse/Llama → §6Turbo Buggy").withStyle(ChatFormatting.GRAY));
-        tooltip.accept(Component.literal("§7• Pig/Cat/Rabbit → §cDrift Go-Kart").withStyle(ChatFormatting.GRAY));
-        tooltip.accept(Component.literal("§7• Chicken/Parrot/Bee → §bAero Biplane").withStyle(ChatFormatting.GRAY));
-        tooltip.accept(Component.literal("§7• Squid/Dolphin/Turtle → §3Hydro Speedboat").withStyle(ChatFormatting.GRAY));
-        tooltip.accept(Component.literal("§7• Cow/Golem/Ravager → §aIron Tank").withStyle(ChatFormatting.GRAY));
-        tooltip.accept(Component.literal("§7• Blaze/Phantom/Strider → §dPlasma Hover-Bike").withStyle(ChatFormatting.GRAY));
-        tooltip.accept(Component.literal("§7• Any other non-boss mob → §fPocket Rover").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.literal("§7• Creeper → §2TNT Mortar Truck §8(Cluster)").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.literal("§7• Spider → §8Mech Walker §8(Venom Missiles)").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.literal("§7• Wolf/Fox/Cat → §fTurbo Fang Trike §8(3x Rockets)").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.literal("§7• Slime/Magma → §aBounce Tank §8(Seismic Slam)").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.literal("§7• Skeleton → §fBone Chopper §8(Ballista)").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.literal("§7• Golem/Zombie → §7Heavy Mech §8(Shoulder Rockets)").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.literal("§7• Horse/Pig/Chicken/Squid/Cow/Blaze → §66 Classic Rides!").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.literal("§eRight-Click / V §7while riding: §cFIRE WEAPON!").withStyle(ChatFormatting.YELLOW));
     }
 }

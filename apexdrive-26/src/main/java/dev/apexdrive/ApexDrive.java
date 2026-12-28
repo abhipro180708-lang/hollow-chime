@@ -5,6 +5,7 @@ import dev.apexdrive.entity.ApexVehicleEntity;
 import dev.apexdrive.entity.VehicleType;
 import dev.apexdrive.item.ApexSaddleItem;
 import dev.apexdrive.network.NitroPayload;
+import dev.apexdrive.network.VehicleFirePayload;
 import dev.apexdrive.network.VehicleJumpPayload;
 import dev.apexdrive.registry.ModEntities;
 import dev.apexdrive.registry.ModItems;
@@ -33,6 +34,7 @@ public class ApexDrive implements ModInitializer {
 
         PayloadTypeRegistry.serverboundPlay().register(NitroPayload.TYPE, NitroPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(VehicleJumpPayload.TYPE, VehicleJumpPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(VehicleFirePayload.TYPE, VehicleFirePayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(NitroPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
@@ -48,24 +50,24 @@ public class ApexDrive implements ModInitializer {
                     }
                 })
         );
+        ServerPlayNetworking.registerGlobalReceiver(VehicleFirePayload.TYPE, (payload, context) ->
+                context.server().execute(() -> {
+                    if (context.player().getVehicle() instanceof ApexVehicleEntity vehicle) {
+                        vehicle.fireWeapon(context.player());
+                    }
+                })
+        );
 
         UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
-            if (hand != InteractionHand.MAIN_HAND) {
-                return InteractionResult.PASS;
-            }
-            if (!(player.getItemInHand(hand).getItem() instanceof ApexSaddleItem)) {
-                return InteractionResult.PASS;
-            }
-            if (!(entity instanceof LivingEntity living) || VehicleType.isBlockedTarget(living)) {
-                return InteractionResult.PASS;
-            }
+            if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+            if (!(player.getItemInHand(hand).getItem() instanceof ApexSaddleItem)) return InteractionResult.PASS;
+            if (!(entity instanceof LivingEntity living) || VehicleType.isBlockedTarget(living)) return InteractionResult.PASS;
             if (level instanceof ServerLevel serverLevel) {
-                boolean ok = ApexSaddleItem.transformMob(serverLevel, player, hand, living);
-                return ok ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+                return ApexSaddleItem.transformMob(serverLevel, player, hand, living) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
             }
             return InteractionResult.SUCCESS;
         });
 
-        LOGGER.info("ApexDrive 26.1.2 initialized — ready to transform mobs into vehicles!");
+        LOGGER.info("ApexDrive v1.1.0 initialized — 13 armed mob-shaped vehicles ready!");
     }
 }

@@ -106,7 +106,8 @@ jobs:
         run: |
           gradle build --no-daemon
           ls -lh build/libs/
-          JAR="build/libs/apexdrive-1.0.0+mc26.1.2.jar"
+          JAR=$(ls build/libs/apexdrive-*.jar | grep -v sources | head -n 1)
+          echo "Built JAR: $JAR"
           jar tf "$JAR" | head -n 60
           unzip -p "$JAR" fabric.mod.json
           echo ""
@@ -116,4 +117,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: apexdrive-26.1.2
-          path: apexdrive-26/build/libs/apexdrive-1.0.0+mc26.1.2.jar
+          path: |
+            apexdrive-26/build/libs/apexdrive-*.jar
+            !apexdrive-26/build/libs/*-sources.jar
