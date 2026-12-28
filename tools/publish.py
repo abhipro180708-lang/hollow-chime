@@ -201,31 +201,77 @@ def publish_modrinth(jar_path, version_number, release_type):
     else:
         print(f"[Modrinth] Using existing project ID: {project_id}")
 
+    # Helper: submit project out of draft into review queue cleanly
+    def submit_modrinth_review():
+        patch_headers = dict(headers)
+        patch_headers["Content-Type"] = "application/json"
+        # Clean up duplicate accidental version upload kWOleGo5 if present
+        try:
+            http_request("https://api.modrinth.com/v2/version/kWOleGo5", method="DELETE", headers=headers)
+            print("[Modrinth] Removed duplicate version kWOleGo5.")
+        except Exception:
+            pass
+        # Set the new required 'environment' field (tries string, falls back to array if needed)
+        env_ok = False
+        for env_payload in (
+            {"environment": ["client_and_server"], "client_side": "required", "server_side": "required"},
+            {"environment": "client_and_server", "client_side": "required", "server_side": "required"},
+        ):
+            try:
+                http_request(
+                    f"https://api.modrinth.com/v2/project/{project_id}",
+                    method="PATCH",
+                    headers=patch_headers,
+                    data=json.dumps(env_payload).encode("utf-8"),
+                )
+                print(f"[Modrinth] Updated environment via v2: {env_payload['environment']}")
+                env_ok = True
+                break
+            except Exception as env_err:
+                print(f"[Modrinth] v2 env attempt note: {env_err}")
+        if not env_ok:
+            for env_payload in ({"environment": ["client_and_server"]}, {"environment": "client_and_server"}):
+                try:
+                    http_request(
+                        f"https://api.modrinth.com/v3/project/{project_id}",
+                        method="PATCH",
+                        headers=patch_headers,
+                        data=json.dumps(env_payload).encode("utf-8"),
+                    )
+                    print(f"[Modrinth] Updated environment via v3: {env_payload['environment']}")
+                    env_ok = True
+                    break
+                except Exception as env_err:
+                    print(f"[Modrinth] v3 env attempt note: {env_err}")
+
+        code, _ = http_request(
+            f"https://api.modrinth.com/v2/project/{project_id}",
+            method="PATCH",
+            headers=patch_headers,
+            data=json.dumps({"status": "processing", "requested_status": "approved"}).encode("utf-8"),
+        )
+        print(f"[Modrinth] Submitted project for review! HTTP {code}")
+        _, check_raw = http_request(f"https://api.modrinth.com/v2/project/{project_id}", headers=headers)
+        check_json = json.loads(check_raw)
+        print(f"[Modrinth] Current status: {check_json.get('status')} | requested_status: {check_json.get('requested_status')} | environment: {check_json.get('environment')}")
+
     # Skip duplicate version upload if this version_number already exists
+    version_exists = False
     try:
         _, existing_raw = http_request(
             f"https://api.modrinth.com/v2/project/{project_id}/version",
             headers=headers,
         )
         existing_versions = json.loads(existing_raw)
-        if any(v.get("version_number") == version_number for v in existing_versions):
-            print(f"[Modrinth] Version {version_number} already exists on {project_id} — skipping duplicate upload.")
-            if os.environ.get("MODRINTH_SUBMIT_REVIEW", "false").lower() == "true":
-                patch_headers = dict(headers)
-                patch_headers["Content-Type"] = "application/json"
-                code, p_resp = http_request(
-                    f"https://api.modrinth.com/v2/project/{project_id}",
-                    method="PATCH",
-                    headers=patch_headers,
-                    data=json.dumps({"status": "processing", "requested_status": "approved"}).encode("utf-8"),
-                )
-                print(f"[Modrinth] Submitted project for review! HTTP {code}")
-                _, check_raw = http_request(f"https://api.modrinth.com/v2/project/{project_id}", headers=headers)
-                check_json = json.loads(check_raw)
-                print(f"[Modrinth] Current status: {check_json.get('status')} | requested_status: {check_json.get('requested_status')}")
-            return
+        version_exists = any(v.get("version_number") == version_number for v in existing_versions)
     except Exception as e:
         print(f"[Modrinth] Version check warning (continuing): {e}")
+
+    if version_exists:
+        print(f"[Modrinth] Version {version_number} already exists on {project_id} — skipping duplicate upload.")
+        if os.environ.get("MODRINTH_SUBMIT_REVIEW", "false").lower() == "true":
+            submit_modrinth_review()
+        return
 
     # Upload JAR version
     with open(jar_path, "rb") as f:
