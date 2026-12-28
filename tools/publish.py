@@ -287,6 +287,7 @@ def resolve_curseforge_game_versions(token):
     mc_type_ids = {t["id"] for t in version_types if str(t.get("slug", "")).startswith("minecraft-1-21")}
     loader_type_ids = {t["id"] for t in version_types if t.get("slug") == "modloader"}
     java_type_ids = {t["id"] for t in version_types if t.get("slug") == "java"}
+    env_type_ids = {t["id"] for t in version_types if t.get("slug") == "environment"}
 
     _, raw = http_request("https://minecraft.curseforge.com/api/game/versions", headers=hdrs)
     versions = json.loads(raw)
@@ -300,6 +301,8 @@ def resolve_curseforge_game_versions(token):
         elif name == "Fabric" and t_id in loader_type_ids:
             ids.append(entry["id"])
         elif name == "Java 21" and t_id in java_type_ids:
+            ids.append(entry["id"])
+        elif name in ("Client", "Server") and t_id in env_type_ids:
             ids.append(entry["id"])
 
     if not ids:
