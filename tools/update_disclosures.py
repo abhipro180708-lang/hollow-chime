@@ -29,11 +29,9 @@ def http_req(url, method="GET", headers=None, data=None):
 def set_disclosures(pid, headers, json_headers):
     url = f"https://api.modrinth.com/v3/project/{pid}/disclosures"
     candidates = [
-        {"set": [{"type": "ai_content", "parts": ["code", "assets", "text"]}]},
-        {"set": [{"type": "ai_content", "code": True, "assets": True, "text": True}]},
-        {"set": [{"type": "ai_content", "scopes": ["code", "assets", "text"]}]},
-        {"set": [{"type": "ai_content", "content": ["code", "assets", "text"]}]},
-        {"set": [{"type": "ai_content"}]},
+        {"set": [{"type": "ai_content", "uses": ["code", "assets", "text"]}]},
+        {"set": [{"type": "ai_content", "uses": ["ai_content_code", "ai_content_assets", "ai_content_text"]}]},
+        {"set": [{"type": "ai_content", "uses": ["code", "assets"]}]},
     ]
     for payload in candidates:
         try:
