@@ -1,0 +1,23 @@
+{
+  "itemGroup.apexdrive.main": "ApexDrive",
+  "item.apexdrive.apex_saddle": "Apex Saddle",
+  "item.apexdrive.apex_saddle.tooltip": "Right-click any mob to transform it into a rideable vehicle!",
+  "item.apexdrive.apex_wrench": "Apex Wrench",
+  "item.apexdrive.apex_wrench.tooltip": "Right-click to inspect/repair. Shift + Right-click to revert vehicle to mob.",
+  "entity.apexdrive.vehicle": "ApexDrive Vehicle",
+  "vehicle.apexdrive.buggy": "Turbo Buggy",
+  "vehicle.apexdrive.kart": "Drift Go-Kart",
+  "vehicle.apexdrive.biplane": "Aero Biplane",
+  "vehicle.apexdrive.hydro": "Hydro Speedboat",
+  "vehicle.apexdrive.tank": "Iron Crawler Tank",
+  "vehicle.apexdrive.hover": "Plasma Hover-Bike",
+  "vehicle.apexdrive.rover": "Pocket Rover",
+  "key.apexdrive.nitro": "Nitro Boost",
+  "category.apexdrive": "ApexDrive",
+  "subtitles.apexdrive.transform_in": "Mob transforms into vehicle",
+  "subtitles.apexdrive.transform_out": "Vehicle reverts to mob",
+  "subtitles.apexdrive.nitro_boost": "Vehicle nitro ignites",
+  "subtitles.apexdrive.engine_hum": "Vehicle engine hums",
+  "subtitles.apexdrive.wrench_clank": "Apex Wrench repairs vehicle",
+  "subtitles.apexdrive.refuel": "Vehicle refuels"
+}

@@ -1,0 +1,38 @@
+{
+  "transform_in": {
+    "subtitle": "subtitles.apexdrive.transform_in",
+    "sounds": [
+      "apexdrive:transform_in"
+    ]
+  },
+  "transform_out": {
+    "subtitle": "subtitles.apexdrive.transform_out",
+    "sounds": [
+      "apexdrive:transform_out"
+    ]
+  },
+  "nitro_boost": {
+    "subtitle": "subtitles.apexdrive.nitro_boost",
+    "sounds": [
+      "apexdrive:nitro_boost"
+    ]
+  },
+  "engine_hum": {
+    "subtitle": "subtitles.apexdrive.engine_hum",
+    "sounds": [
+      "apexdrive:engine_hum"
+    ]
+  },
+  "wrench_clank": {
+    "subtitle": "subtitles.apexdrive.wrench_clank",
+    "sounds": [
+      "apexdrive:wrench_clank"
+    ]
+  },
+  "refuel": {
+    "subtitle": "subtitles.apexdrive.refuel",
+    "sounds": [
+      "apexdrive:refuel"
+    ]
+  }
+}
