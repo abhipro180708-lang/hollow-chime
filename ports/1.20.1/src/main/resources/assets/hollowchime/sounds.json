@@ -1,0 +1,41 @@
+{
+  "hollow_toll": {
+    "subtitle": "subtitles.hollowchime.hollow_toll",
+    "sounds": [
+      {
+        "name": "hollowchime:hollow_toll",
+        "stream": true
+      }
+    ]
+  },
+  "cracked_bell_ring": {
+    "subtitle": "subtitles.hollowchime.cracked_bell_ring",
+    "sounds": [
+      "hollowchime:cracked_bell_ring"
+    ]
+  },
+  "echo_whisper": {
+    "subtitle": "subtitles.hollowchime.echo_whisper",
+    "sounds": [
+      "hollowchime:echo_whisper"
+    ]
+  },
+  "chime_pulse": {
+    "subtitle": "subtitles.hollowchime.chime_pulse",
+    "sounds": [
+      "hollowchime:chime_pulse"
+    ]
+  },
+  "wraith_vanish": {
+    "subtitle": "subtitles.hollowchime.wraith_vanish",
+    "sounds": [
+      "hollowchime:wraith_vanish"
+    ]
+  },
+  "heartbeat_low": {
+    "subtitle": "subtitles.hollowchime.heartbeat_low",
+    "sounds": [
+      "hollowchime:heartbeat_low"
+    ]
+  }
+}
