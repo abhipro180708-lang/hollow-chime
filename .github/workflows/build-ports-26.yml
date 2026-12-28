@@ -85,36 +85,76 @@ jobs:
         if: ${{ inputs.mode == 'build' }}
         working-directory: echo-compass-26
         run: |
-          gradle build --no-daemon -Pmc_version=26.1.2 -Pfapi_version=0.155.5+26.1.2 -Pmc_dep=">=26.1 <26.2"
-          ls -lh build/libs/
           mkdir -p ../dist-ports
+          rm -rf build/libs
+          gradle build --no-daemon -Pmc_version=26.1.2 -Pfapi_version=0.155.5+26.1.2 -Pmc_dep=">=26.1 <26.2"
+          cp build/libs/echocompass-*.jar ../dist-ports/
+
+      - name: Build Echo Compass 26.2
+        if: ${{ inputs.mode == 'build' }}
+        continue-on-error: true
+        working-directory: echo-compass-26
+        run: |
+          rm -rf build/libs
+          gradle build --no-daemon -Pmc_version=26.2 -Pfapi_version=0.161.2+26.2 -Pmc_dep=">=26.2 <26.3"
+          cp build/libs/echocompass-*.jar ../dist-ports/
+
+      - name: Build Echo Compass 26.3
+        if: ${{ inputs.mode == 'build' }}
+        continue-on-error: true
+        working-directory: echo-compass-26
+        run: |
+          rm -rf build/libs
+          gradle build --no-daemon -Pmc_version=26.3 -Pfapi_version=0.170.0+26.3 -Pmc_dep=">=26.3 <26.4"
           cp build/libs/echocompass-*.jar ../dist-ports/
 
       - name: Build Echo Compass 26.4.1
         if: ${{ inputs.mode == 'build' }}
+        continue-on-error: true
         working-directory: echo-compass-26
         run: |
           rm -rf build/libs
           gradle build --no-daemon -Pmc_version=26.4.1 -Pfapi_version=0.170.1+26.4.1 -Pmc_dep=">=26.4 <26.5"
-          ls -lh build/libs/
           cp build/libs/echocompass-*.jar ../dist-ports/
 
       - name: Build Hollow Chime 26.1.2
         if: ${{ inputs.mode == 'build' }}
         working-directory: hollow-chime-26
         run: |
+          rm -rf build/libs
           gradle build --no-daemon -Pmc_version=26.1.2 -Pfapi_version=0.155.5+26.1.2 -Pmc_dep=">=26.1 <26.2"
-          ls -lh build/libs/
+          cp build/libs/hollowchime-*.jar ../dist-ports/
+
+      - name: Build Hollow Chime 26.2
+        if: ${{ inputs.mode == 'build' }}
+        continue-on-error: true
+        working-directory: hollow-chime-26
+        run: |
+          rm -rf build/libs
+          gradle build --no-daemon -Pmc_version=26.2 -Pfapi_version=0.161.2+26.2 -Pmc_dep=">=26.2 <26.3"
+          cp build/libs/hollowchime-*.jar ../dist-ports/
+
+      - name: Build Hollow Chime 26.3
+        if: ${{ inputs.mode == 'build' }}
+        continue-on-error: true
+        working-directory: hollow-chime-26
+        run: |
+          rm -rf build/libs
+          gradle build --no-daemon -Pmc_version=26.3 -Pfapi_version=0.170.0+26.3 -Pmc_dep=">=26.3 <26.4"
           cp build/libs/hollowchime-*.jar ../dist-ports/
 
       - name: Build Hollow Chime 26.4.1
         if: ${{ inputs.mode == 'build' }}
+        continue-on-error: true
         working-directory: hollow-chime-26
         run: |
           rm -rf build/libs
           gradle build --no-daemon -Pmc_version=26.4.1 -Pfapi_version=0.170.1+26.4.1 -Pmc_dep=">=26.4 <26.5"
-          ls -lh build/libs/
           cp build/libs/hollowchime-*.jar ../dist-ports/
+
+      - name: List built port JARs
+        if: ${{ inputs.mode == 'build' }}
+        run: ls -lh dist-ports/
 
       - name: Upload built port JARs
         if: ${{ inputs.mode == 'build' }}

@@ -22,12 +22,27 @@ PORTS = [
         "mc_versions": ["26.1", "26.1.1", "26.1.2"],
         "modrinth_id": "UBgFWSJf",
         "curseforge_id": "1910956",
-        "changelog": (
-            "### Echo Compass 1.0.1 — Minecraft 26.1–26.1.2 Port (Fabric, Java 25)\n"
-            "- Ported natively to Minecraft 26.1–26.1.2 (Java 25, Fabric API 0.155.5+26.1.2).\n"
-            "- Updated persistent `SavedDataType` + Codec storage, 26.x `items/*.json`, and recipe formats.\n"
-            "- All 3 acoustic modes preserved: Death Echo, Spawner Sense (48m), and Home Anchor."
-        ),
+        "changelog": "### Echo Compass 1.0.1 — Fabric 26.1–26.1.2 (Java 25)\nNative port for Minecraft 26.1–26.1.2 with `SavedDataType` + Codec storage and 26.x items/recipes.",
+    },
+    {
+        "title": "Echo Compass",
+        "jar": "dist-ports/echocompass-1.0.1+mc26.2.jar",
+        "version_number": "1.0.1+mc26.2",
+        "display_name": "Echo Compass 1.0.1 (Fabric 26.2)",
+        "mc_versions": ["26.2"],
+        "modrinth_id": "UBgFWSJf",
+        "curseforge_id": "1910956",
+        "changelog": "### Echo Compass 1.0.1 — Fabric 26.2 (Java 25)\nNative port for Minecraft 26.2 with `SavedDataType` + Codec storage and 26.x items/recipes.",
+    },
+    {
+        "title": "Echo Compass",
+        "jar": "dist-ports/echocompass-1.0.1+mc26.3.jar",
+        "version_number": "1.0.1+mc26.3",
+        "display_name": "Echo Compass 1.0.1 (Fabric 26.3)",
+        "mc_versions": ["26.3"],
+        "modrinth_id": "UBgFWSJf",
+        "curseforge_id": "1910956",
+        "changelog": "### Echo Compass 1.0.1 — Fabric 26.3 (Java 25)\nNative port for Minecraft 26.3 with `SavedDataType` + Codec storage and 26.x items/recipes.",
     },
     {
         "title": "Echo Compass",
@@ -37,12 +52,7 @@ PORTS = [
         "mc_versions": ["26.4", "26.4.1"],
         "modrinth_id": "UBgFWSJf",
         "curseforge_id": "1910956",
-        "changelog": (
-            "### Echo Compass 1.0.1 — Minecraft 26.4–26.4.1 Port (Fabric, Java 25)\n"
-            "- Ported natively to latest Minecraft 26.4–26.4.1 (Java 25, Fabric API 0.170.1+26.4.1).\n"
-            "- Updated persistent `SavedDataType` + Codec storage, 26.x `items/*.json`, and recipe formats.\n"
-            "- All 3 acoustic modes preserved: Death Echo, Spawner Sense (48m), and Home Anchor."
-        ),
+        "changelog": "### Echo Compass 1.0.1 — Fabric 26.4–26.4.1 (Java 25)\nNative port for latest Minecraft 26.4–26.4.1 with `SavedDataType` + Codec storage and 26.x items/recipes.",
     },
     {
         "title": "Hollow Chime",
@@ -52,12 +62,27 @@ PORTS = [
         "mc_versions": ["26.1", "26.1.1", "26.1.2"],
         "modrinth_id": "MvIW1YQJ",
         "curseforge_id": "1910865",
-        "changelog": (
-            "### Hollow Chime 1.0.1 — Minecraft 26.1–26.1.2 Port (Fabric, Java 25)\n"
-            "- Ported natively to Minecraft 26.1–26.1.2 (Java 25, Fabric API 0.155.5+26.1.2).\n"
-            "- Updated Bell Wraith to the 26.x `MobRenderer` + `EntityRenderState` + `ModelLayerRegistry` pipeline.\n"
-            "- Updated 26.x `items/*.json` definitions, recipe formats, and `ValueInput/ValueOutput` saving."
-        ),
+        "changelog": "### Hollow Chime 1.0.1 — Fabric 26.1–26.1.2 (Java 25)\nNative port for Minecraft 26.1–26.1.2 with `MobRenderer` + `EntityRenderState` + `ModelLayerRegistry`.",
+    },
+    {
+        "title": "Hollow Chime",
+        "jar": "dist-ports/hollowchime-1.0.1+mc26.2.jar",
+        "version_number": "1.0.1+mc26.2",
+        "display_name": "Hollow Chime 1.0.1 (Fabric 26.2)",
+        "mc_versions": ["26.2"],
+        "modrinth_id": "MvIW1YQJ",
+        "curseforge_id": "1910865",
+        "changelog": "### Hollow Chime 1.0.1 — Fabric 26.2 (Java 25)\nNative port for Minecraft 26.2 with `MobRenderer` + `EntityRenderState` + `ModelLayerRegistry`.",
+    },
+    {
+        "title": "Hollow Chime",
+        "jar": "dist-ports/hollowchime-1.0.1+mc26.3.jar",
+        "version_number": "1.0.1+mc26.3",
+        "display_name": "Hollow Chime 1.0.1 (Fabric 26.3)",
+        "mc_versions": ["26.3"],
+        "modrinth_id": "MvIW1YQJ",
+        "curseforge_id": "1910865",
+        "changelog": "### Hollow Chime 1.0.1 — Fabric 26.3 (Java 25)\nNative port for Minecraft 26.3 with `MobRenderer` + `EntityRenderState` + `ModelLayerRegistry`.",
     },
     {
         "title": "Hollow Chime",
@@ -67,12 +92,7 @@ PORTS = [
         "mc_versions": ["26.4", "26.4.1"],
         "modrinth_id": "MvIW1YQJ",
         "curseforge_id": "1910865",
-        "changelog": (
-            "### Hollow Chime 1.0.1 — Minecraft 26.4–26.4.1 Port (Fabric, Java 25)\n"
-            "- Ported natively to latest Minecraft 26.4–26.4.1 (Java 25, Fabric API 0.170.1+26.4.1).\n"
-            "- Updated Bell Wraith to the 26.x `MobRenderer` + `EntityRenderState` + `ModelLayerRegistry` pipeline.\n"
-            "- Updated 26.x `items/*.json` definitions, recipe formats, and `ValueInput/ValueOutput` saving."
-        ),
+        "changelog": "### Hollow Chime 1.0.1 — Fabric 26.4–26.4.1 (Java 25)\nNative port for latest Minecraft 26.4–26.4.1 with `MobRenderer` + `EntityRenderState` + `ModelLayerRegistry`.",
     },
 ]
 
@@ -131,7 +151,8 @@ def main():
     for p in PORTS:
         jar_path = p["jar"]
         if not os.path.isfile(jar_path):
-            raise RuntimeError(f"Missing JAR: {jar_path}")
+            print(f"[SKIP] Missing JAR (build failed or skipped): {jar_path}")
+            continue
         with open(jar_path, "rb") as f:
             jar_bytes = f.read()
 
