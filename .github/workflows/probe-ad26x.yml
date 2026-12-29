@@ -18,28 +18,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.9.2"
-      - name: Probe EntityTypes & PoseStack & SubmitNodeCollector & KeyMapping
+      - name: Probe exact 26.2 / 26.3 / 26.4.1 signatures
         run: |
           (cd apexdrive-264 && gradle dependencies --no-daemon >/dev/null || true)
           (cd apexdrive-26 && gradle dependencies --no-daemon -Pminecraft_version=26.2 -Pfabric_api_version=0.161.2+26.2 >/dev/null || true)
           MC262=$(find /home/runner/.gradle -name '*26.2*.jar' | grep -i minecraft | head -n 1)
           MC264=$(find /home/runner/.gradle -name '*26.4.1*.jar' | grep -i minecraft | head -n 1)
-          echo "=== 26.2 EntityType classes ==="
-          jar tf "$MC262" | grep -E "EntityType" | head -n 15
-          echo "=== 26.2 PoseStack mulPose ==="
-          javap -cp "$MC262" -p com.mojang.blaze3d.vertex.PoseStack | grep -E "mulPose|rotate|translate|scale"
-          echo "=== 26.2 SubmitNodeCollector submitModelPart ==="
-          javap -cp "$MC262" -p net.minecraft.client.renderer.SubmitNodeCollector | grep -E "submitModelPart"
-          javap -cp "$MC262" -p net.minecraft.client.renderer.OrderedSubmitNodeCollector | grep -E "submitModelPart"
-          echo "=== 26.4.1 EntityType classes ==="
-          jar tf "$MC264" | grep -E "EntityType" | head -n 15
-          echo "=== 26.4.1 PoseStack mulPose ==="
-          javap -cp "$MC264" -p com.mojang.blaze3d.vertex.PoseStack | grep -E "mulPose|rotate|translate|scale"
-          echo "=== 26.4.1 SubmitNodeCollector submitModelPart ==="
-          javap -cp "$MC264" -p net.minecraft.client.renderer.OrderedSubmitNodeCollector | grep -E "submitModelPart"
-          echo "=== 26.4.1 KeyMapping & InputConstants ==="
-          javap -cp "$MC264" -p com.mojang.blaze3d.platform.InputConstants\$Type
-          javap -cp "$MC264" -p net.minecraft.client.KeyMapping | head -n 12
-          javap -cp "$MC264" -p net.minecraft.client.KeyMapping\$Category
-          echo "=== 26.4.1 apexdrive-264 full javac errors ==="
-          (cd apexdrive-264 && gradle compileJava --no-daemon 2>&1 | tail -n 35) || true
+          echo "=== 26.2 OrderedSubmitNodeCollector ==="
+          javap -cp "$MC262" -p net.minecraft.client.renderer.OrderedSubmitNodeCollector | grep -E "submitModelPart" || true
+          echo "=== 26.3/26.4.1 PoseStack ==="
+          javap -cp "$MC264" -p com.mojang.blaze3d.vertex.PoseStack | grep -E "mulPose|rotate" || true
+          echo "=== 26.4.1 OrderedSubmitNodeCollector ==="
+          javap -cp "$MC264" -p net.minecraft.client.renderer.OrderedSubmitNodeCollector | grep -E "submitModelPart" || true
+          echo "=== 26.4.1 InputConstants Type ==="
+          javap -cp "$MC264" -p 'com.mojang.blaze3d.platform.InputConstants$Type' || true
+          echo "=== 26.4.1 KeyMapping ==="
+          javap -cp "$MC264" -p net.minecraft.client.KeyMapping | head -n 15 || true
+          echo "=== 26.4.1 EntityTypes exists? ==="
+          javap -cp "$MC264" -p net.minecraft.world.entity.EntityTypes | head -n 10 || true
+          echo "=== 26.4.1 apexdrive-264 compileJava errors ==="
+          (cd apexdrive-264 && gradle compileJava --no-daemon 2>&1 | grep -E "error:|symbol:|location:|required:|found:" | head -n 40) || true
