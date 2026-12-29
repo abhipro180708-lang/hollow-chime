@@ -28,15 +28,30 @@ jobs:
         run: |
           mkdir -p dist-ad
 
-          # 26.2
-          cp -r apexdrive-26 /tmp/ad-262
+          # 26.2: EntityTypes + 6-arg submitModelPart (mulPose still valid in 26.2!)
+          rm -rf /tmp/ad-262 && cp -r apexdrive-26 /tmp/ad-262
           sed -i 's/>=26\.1 <26\.2/>=26.2 <26.3/' /tmp/ad-262/src/main/resources/fabric.mod.json
+          sed -i 's/import net\.minecraft\.world\.entity\.EntityType;/import net.minecraft.world.entity.EntityType;\nimport net.minecraft.world.entity.EntityTypes;/' /tmp/ad-262/src/main/java/dev/apexdrive/entity/VehicleType.java
+          sed -i 's/EntityType\.\([A-Z_]*\)/EntityTypes.\1/g' /tmp/ad-262/src/main/java/dev/apexdrive/entity/VehicleType.java
+          python3 -c '
+          for p in [
+              "/tmp/ad-262/src/main/java/dev/apexdrive/client/render/ApexVehicleRenderer.java",
+              "/tmp/ad-262/src/main/java/dev/apexdrive/client/render/ApexProjectileRenderer.java",
+          ]:
+              s = open(p).read()
+              s = s.replace("null,\n                false,\n                false", "null")
+              open(p, "w").write(s)
+          '
           (cd /tmp/ad-262 && gradle build --no-daemon -Pminecraft_version=26.2 -Pfabric_api_version=0.161.2+26.2 -Pmod_version=1.1.0+mc26.2 && cp build/libs/apexdrive-1.1.0+mc26.2.jar "$GITHUB_WORKSPACE/dist-ad/") || echo "FAILED apexdrive-26.2"
 
-          # 26.3
-          cp -r apexdrive-26 /tmp/ad-263
+          # 26.3: EntityTypes + KEYBOARD + reuse apexdrive-264 renderers (rotateDegrees + 6-arg submitModelPart)
+          rm -rf /tmp/ad-263 && cp -r apexdrive-26 /tmp/ad-263
           sed -i 's/>=26\.1 <26\.2/>=26.3 <26.4/' /tmp/ad-263/src/main/resources/fabric.mod.json
+          sed -i 's/import net\.minecraft\.world\.entity\.EntityType;/import net.minecraft.world.entity.EntityType;\nimport net.minecraft.world.entity.EntityTypes;/' /tmp/ad-263/src/main/java/dev/apexdrive/entity/VehicleType.java
+          sed -i 's/EntityType\.\([A-Z_]*\)/EntityTypes.\1/g' /tmp/ad-263/src/main/java/dev/apexdrive/entity/VehicleType.java
           sed -i 's/InputConstants\.Type\.KEYSYM/InputConstants.Type.KEYBOARD/g' /tmp/ad-263/src/main/java/dev/apexdrive/client/ApexDriveClient.java
+          cp apexdrive-264/src/main/java/dev/apexdrive/client/render/ApexVehicleRenderer.java /tmp/ad-263/src/main/java/dev/apexdrive/client/render/
+          cp apexdrive-264/src/main/java/dev/apexdrive/client/render/ApexProjectileRenderer.java /tmp/ad-263/src/main/java/dev/apexdrive/client/render/
           (cd /tmp/ad-263 && gradle build --no-daemon -Pminecraft_version=26.3 -Pfabric_api_version=0.170.0+26.3 -Pmod_version=1.1.0+mc26.3 && cp build/libs/apexdrive-1.1.0+mc26.3.jar "$GITHUB_WORKSPACE/dist-ad/") || echo "FAILED apexdrive-26.3"
 
           # 26.4.1
@@ -48,7 +63,7 @@ jobs:
         run: |
           ls -lh dist-ad/
           python3 - <<'PY'
-          import json, mimetypes, os, struct, urllib.error, urllib.request, uuid, zipfile
+          import json, mimetypes, os, struct, urllib.request, uuid, zipfile
 
           cf_token = os.environ["CURSEFORGE_TOKEN"].strip()
           cf_id = "1915202"

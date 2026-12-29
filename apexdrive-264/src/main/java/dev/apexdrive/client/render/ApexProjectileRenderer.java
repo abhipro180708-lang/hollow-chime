@@ -66,8 +66,8 @@ public class ApexProjectileRenderer extends EntityRenderer<ApexProjectileEntity,
     public void submit(ApexProjectileRenderState state, PoseStack poseStack,
                        SubmitNodeCollector collector, CameraRenderState cameraState) {
         poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.yRot));
-        poseStack.mulPose(Axis.XP.rotationDegrees(-state.xRot));
+        poseStack.rotateDegrees(Axis.YP, state.yRot);
+        poseStack.rotateDegrees(Axis.XP, -state.xRot);
         float s = (state.style == ApexProjectileEntity.Style.CANNON || state.style == ApexProjectileEntity.Style.MORTAR) ? 1.45f
                 : (state.style == ApexProjectileEntity.Style.BONE || state.style == ApexProjectileEntity.Style.LASER) ? 0.72f : 1.0f;
         poseStack.scale(s, s, s);
@@ -78,9 +78,7 @@ public class ApexProjectileRenderer extends EntityRenderer<ApexProjectileEntity,
                 RenderTypes.entityCutout(textureFor(state.style)),
                 0xF000F0,
                 OverlayTexture.NO_OVERLAY,
-                null,
-                false,
-                false
+                null
         );
         poseStack.popPose();
         super.submit(state, poseStack, collector, cameraState);

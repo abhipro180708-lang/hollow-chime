@@ -3,6 +3,7 @@ package dev.apexdrive.entity;
 import dev.apexdrive.ApexDrive;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -90,39 +91,39 @@ public enum VehicleType {
     }
 
     public static boolean isFireproofMob(EntityType<?> type) {
-        return type == EntityType.BLAZE || type == EntityType.STRIDER || type == EntityType.GHAST
-                || type == EntityType.MAGMA_CUBE || type == EntityType.WITHER_SKELETON;
+        return type == EntityTypes.BLAZE || type == EntityTypes.STRIDER || type == EntityTypes.GHAST
+                || type == EntityTypes.MAGMA_CUBE || type == EntityTypes.WITHER_SKELETON;
     }
 
     public static boolean isAquaticMob(EntityType<?> type) {
-        return type == EntityType.SQUID || type == EntityType.GLOW_SQUID || type == EntityType.DOLPHIN
-                || type == EntityType.TURTLE || type == EntityType.AXOLOTL || type == EntityType.COD
-                || type == EntityType.SALMON || type == EntityType.PUFFERFISH || type == EntityType.TROPICAL_FISH
-                || type == EntityType.GUARDIAN;
+        return type == EntityTypes.SQUID || type == EntityTypes.GLOW_SQUID || type == EntityTypes.DOLPHIN
+                || type == EntityTypes.TURTLE || type == EntityTypes.AXOLOTL || type == EntityTypes.COD
+                || type == EntityTypes.SALMON || type == EntityTypes.PUFFERFISH || type == EntityTypes.TROPICAL_FISH
+                || type == EntityTypes.GUARDIAN;
     }
 
     public static VehicleType fromMob(LivingEntity mob) {
         EntityType<?> t = mob.getType();
-        if (t == EntityType.CREEPER) return CREEPER;
-        if (t == EntityType.SPIDER || t == EntityType.CAVE_SPIDER) return SPIDER;
-        if (t == EntityType.WOLF || t == EntityType.FOX || t == EntityType.CAT || t == EntityType.OCELOT) return WOLF;
-        if (t == EntityType.SLIME || t == EntityType.MAGMA_CUBE) return SLIME;
-        if (t == EntityType.SKELETON || t == EntityType.STRAY || t == EntityType.BOGGED || t == EntityType.WITHER_SKELETON) return SKELETON;
-        if (t == EntityType.IRON_GOLEM || t == EntityType.SNOW_GOLEM || t == EntityType.ZOMBIE || t == EntityType.HUSK
-                || t == EntityType.DROWNED || t == EntityType.VILLAGER || t == EntityType.WANDERING_TRADER
-                || t == EntityType.WITCH || t == EntityType.PIGLIN || t == EntityType.PIGLIN_BRUTE) return GOLEM;
-        if (t == EntityType.HORSE || t == EntityType.DONKEY || t == EntityType.MULE || t == EntityType.CAMEL
-                || t == EntityType.LLAMA || t == EntityType.TRADER_LLAMA || t == EntityType.SKELETON_HORSE
-                || t == EntityType.ZOMBIE_HORSE) return BUGGY;
-        if (t == EntityType.PIG || t == EntityType.HOGLIN || t == EntityType.ZOGLIN || t == EntityType.RABBIT
-                || t == EntityType.ARMADILLO) return KART;
-        if (t == EntityType.CHICKEN || t == EntityType.PARROT || t == EntityType.BAT || t == EntityType.BEE
-                || t == EntityType.ALLAY || t == EntityType.VEX) return BIPLANE;
+        if (t == EntityTypes.CREEPER) return CREEPER;
+        if (t == EntityTypes.SPIDER || t == EntityTypes.CAVE_SPIDER) return SPIDER;
+        if (t == EntityTypes.WOLF || t == EntityTypes.FOX || t == EntityTypes.CAT || t == EntityTypes.OCELOT) return WOLF;
+        if (t == EntityTypes.SLIME || t == EntityTypes.MAGMA_CUBE) return SLIME;
+        if (t == EntityTypes.SKELETON || t == EntityTypes.STRAY || t == EntityTypes.BOGGED || t == EntityTypes.WITHER_SKELETON) return SKELETON;
+        if (t == EntityTypes.IRON_GOLEM || t == EntityTypes.SNOW_GOLEM || t == EntityTypes.ZOMBIE || t == EntityTypes.HUSK
+                || t == EntityTypes.DROWNED || t == EntityTypes.VILLAGER || t == EntityTypes.WANDERING_TRADER
+                || t == EntityTypes.WITCH || t == EntityTypes.PIGLIN || t == EntityTypes.PIGLIN_BRUTE) return GOLEM;
+        if (t == EntityTypes.HORSE || t == EntityTypes.DONKEY || t == EntityTypes.MULE || t == EntityTypes.CAMEL
+                || t == EntityTypes.LLAMA || t == EntityTypes.TRADER_LLAMA || t == EntityTypes.SKELETON_HORSE
+                || t == EntityTypes.ZOMBIE_HORSE) return BUGGY;
+        if (t == EntityTypes.PIG || t == EntityTypes.HOGLIN || t == EntityTypes.ZOGLIN || t == EntityTypes.RABBIT
+                || t == EntityTypes.ARMADILLO) return KART;
+        if (t == EntityTypes.CHICKEN || t == EntityTypes.PARROT || t == EntityTypes.BAT || t == EntityTypes.BEE
+                || t == EntityTypes.ALLAY || t == EntityTypes.VEX) return BIPLANE;
         if (isAquaticMob(t)) return HYDRO;
-        if (t == EntityType.COW || t == EntityType.MOOSHROOM || t == EntityType.RAVAGER || t == EntityType.SNIFFER
-                || t == EntityType.POLAR_BEAR || t == EntityType.PANDA) return TANK;
-        if (t == EntityType.PHANTOM || t == EntityType.BLAZE || t == EntityType.GHAST || t == EntityType.STRIDER
-                || t == EntityType.SHULKER || t == EntityType.BREEZE || t == EntityType.ENDERMAN) return HOVER;
+        if (t == EntityTypes.COW || t == EntityTypes.MOOSHROOM || t == EntityTypes.RAVAGER || t == EntityTypes.SNIFFER
+                || t == EntityTypes.POLAR_BEAR || t == EntityTypes.PANDA) return TANK;
+        if (t == EntityTypes.PHANTOM || t == EntityTypes.BLAZE || t == EntityTypes.GHAST || t == EntityTypes.STRIDER
+                || t == EntityTypes.SHULKER || t == EntityTypes.BREEZE || t == EntityTypes.ENDERMAN) return HOVER;
         return ROVER;
     }
 }

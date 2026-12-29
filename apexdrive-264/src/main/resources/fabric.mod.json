@@ -3,7 +3,7 @@
   "id": "apexdrive",
   "version": "${version}",
   "name": "ApexDrive",
-  "description": "Transform any non-boss mob into a custom 3D rideable vehicle with the Apex Saddle — Turbo Buggy, Drift Go-Kart, Aero Biplane, Hydro Speedboat, Iron Tank, Plasma Hover-Bike & Pocket Rover! Features Nitro Boost, Fuel, Wrench Repair, Custom Sounds & Reverse Transform.",
+  "description": "Transform mobs into 13 unique mob-shaped 3D vehicles using the Apex Saddle — each with its own Right-Click / V weapon or missile ability, Nitro Boost, Fuel & Reverse Transform!",
   "authors": [
     "Apex Abhi"
   ],
@@ -19,9 +19,12 @@
       "dev.apexdrive.client.ApexDriveClient"
     ]
   },
+  "mixins": [
+    "apexdrive.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.19.0",
-    "minecraft": ">=26.1 <26.2",
+    "minecraft": "${mc_dep}",
     "java": ">=25",
     "fabric-api": "*"
   }

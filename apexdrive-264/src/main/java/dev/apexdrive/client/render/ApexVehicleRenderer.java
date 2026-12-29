@@ -44,12 +44,12 @@ public class ApexVehicleRenderer extends EntityRenderer<ApexVehicleEntity, ApexV
         models.animate(state);
 
         poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - state.bodyYaw));
+        poseStack.rotateDegrees(Axis.YP, 180.0f - state.bodyYaw);
         poseStack.scale(-1.0f, -1.0f, 1.0f);
         poseStack.translate(0.0f, -1.501f, 0.0f);
 
         if (state.vehicleType.canFly) {
-            poseStack.mulPose(Axis.XP.rotationDegrees(Mth.clamp(state.pitch * 0.45f, -18f, 18f)));
+            poseStack.rotateDegrees(Axis.XP, Mth.clamp(state.pitch * 0.45f, -18f, 18f));
         }
 
         int overlay = state.hurt ? (OverlayTexture.RED_OVERLAY_V << 16) : OverlayTexture.NO_OVERLAY;
@@ -59,9 +59,7 @@ public class ApexVehicleRenderer extends EntityRenderer<ApexVehicleEntity, ApexV
                 RenderTypes.entityCutout(state.vehicleType.texture),
                 state.lightCoords,
                 overlay,
-                null,
-                false,
-                false
+                null
         );
         poseStack.popPose();
 
