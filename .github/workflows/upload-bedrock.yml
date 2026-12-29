@@ -42,8 +42,9 @@ jobs:
           pack_path = os.environ["PACK_PATH"].strip()
           display = os.environ["DISPLAY_NAME"].strip()
           changelog = os.environ["CHANGELOG"].strip()
-          ua = "apex-abhi/bedrock-uploader/1.0 (github-actions)"
+          ua = "apex-abhi/bedrock-uploader/1.1 (github-actions)"
           cf_h = {"X-Api-Token": cf_token, "User-Agent": ua}
+
           def enc(fields, files):
               b = f"----BR{uuid.uuid4().hex}"
               out = bytearray()
@@ -56,29 +57,53 @@ jobs:
                   out.extend(b"\r\n")
               out.extend(f"--{b}--\r\n".encode())
               return bytes(out), f"multipart/form-data; boundary={b}"
+
           def req(url, method="GET", headers=None, data=None):
               with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or cf_h, method=method), timeout=90) as r:
                   return json.loads(r.read().decode())
-          allv = req("https://minecraft.curseforge.com/api/game/versions")
-          # Print available Bedrock version names for transparency & pick top recent stable 1.20/1.21/26.x tags
-          bedrock_vers = [e for e in allv if str(e.get("name", "")).startswith(("1.20", "1.21", "26.")) and "snapshot" not in str(e.get("name", "")).lower()]
-          print("Sample version IDs:", [(e["name"], e["id"]) for e in bedrock_vers[:15]])
-          # Upload with empty/minimal fallback check on project's own allowed game versions
-          # First try latest Bedrock version names from CurseForge API (1.21.x / 26.x)
-          chosen = [e["id"] for e in allv if e.get("name") in ("1.21.100", "1.21.90", "1.21.80", "1.21.50", "1.21.0", "1.20.0", "26.0", "26.10", "26.20", "26.30", "26.40", "26.50", "26.60", "26.70")]
+
+          base = None
+          for candidate in ("https://minecraft-bedrock.curseforge.com", "https://bedrock.curseforge.com", "https://minecraft.curseforge.com"):
+              try:
+                  vtypes = req(f"{candidate}/api/game/version-types")
+                  print(f"OK endpoint {candidate}, types=", [(t["id"], t.get("name"), t.get("slug")) for t in vtypes[:12]])
+                  allv = req(f"{candidate}/api/game/versions")
+                  base = candidate
+                  break
+              except Exception as e:
+                  print(f"FAIL endpoint {candidate}: {e}")
+
+          # Also inspect all version types containing bedrock / version numbers
+          mc_types = [t for t in vtypes if "bedrock" in str(t.get("slug", "")).lower() or "bedrock" in str(t.get("name", "")).lower() or "minecraft" in str(t.get("slug", "")).lower()]
+          print("Candidate types:", [(t["id"], t.get("name"), t.get("slug")) for t in mc_types])
+          mc_t_ids = {t["id"] for t in mc_types}
+
+          # Pick Bedrock gameVersionTypeIDs cleanly (prefer minecraft-bedrock slug if present)
+          br_only = [t["id"] for t in vtypes if "bedrock" in str(t.get("slug", "")).lower() or "bedrock" in str(t.get("name", "")).lower()]
+          if br_only:
+              pool = [e for e in allv if e.get("gameVersionTypeID") in br_only]
+          else:
+              pool = [e for e in allv if e.get("gameVersionTypeID") in mc_t_ids]
+
+          print("Pool sample (last 20):", [(e.get("name"), e.get("id"), e.get("gameVersionTypeID")) for e in pool[-20:]])
+          want = {"1.20.0", "1.21.0", "1.21.50", "1.21.80", "1.21.90", "1.21.100", "26.0", "26.10", "26.20", "26.30", "26.40", "26.50", "26.60", "26.70"}
+          chosen = [e for e in pool if e.get("name") in want]
           if not chosen:
-              chosen = [e["id"] for e in bedrock_vers[-5:]]
+              chosen = pool[-8:]
+          ids = sorted({e["id"] for e in chosen})
+          print("Uploading with gameVersions:", [(e.get("name"), e.get("id")) for e in chosen])
+
           meta = {
               "changelog": changelog,
               "changelogType": "markdown",
               "displayName": display,
-              "gameVersions": sorted(set(chosen)),
+              "gameVersions": ids,
               "releaseType": "release",
           }
           jb = open(pack_path, "rb").read()
           body, ct = enc([("metadata", json.dumps(meta))], [("file", os.path.basename(pack_path), jb, "application/zip")])
           try:
-              rr = req(f"https://minecraft.curseforge.com/api/projects/{cf_id}/upload-file", method="POST",
+              rr = req(f"{base}/api/projects/{cf_id}/upload-file", method="POST",
                        headers={"X-Api-Token": cf_token, "Content-Type": ct, "User-Agent": ua}, data=body)
               print(f"[CF-BEDROCK] {display} -> File ID: {rr.get('id')}")
           except Exception as exc:
