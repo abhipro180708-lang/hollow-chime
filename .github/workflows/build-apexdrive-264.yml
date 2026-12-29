@@ -1,0 +1,31 @@
+name: Build & Publish ApexDrive 26.4.1 (CurseForge)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ad264:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.2"
+      - name: Patch Commands permission check & build 26.4.1
+        working-directory: apexdrive-264
+        run: |
+          gradle dependencies --no-daemon >/dev/null || true
+          MC264=$(find /home/runner/.gradle -name '*26.4.1*.jar' | grep -i minecraft | head -n 1)
+          echo "=== Commands ==="
+          javap -cp "$MC264" -p net.minecraft.commands.Commands | grep -iE "LEVEL|PERMISSION|hasPermission" || true
+          echo "=== Permission classes ==="
+          jar tf "$MC264" | grep -iE "server/permissions|Permission" | head -n 25 || true
+          echo "=== CommandSourceStack ==="
+          javap -cp "$MC264" -p net.minecraft.commands.CommandSourceStack | grep -iE "permission|op" || true
