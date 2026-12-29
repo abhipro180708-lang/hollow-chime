@@ -14,6 +14,10 @@ on:
         description: "Display name on CurseForge"
         required: true
         default: "ApexRay Bedrock 1.0.0 (.mcpack)"
+      changelog:
+        description: "Short changelog"
+        required: false
+        default: "Initial Bedrock release (.mcpack). 100% original textures, 2 subpack modes (Safe Wireframe Outlines & Pure X-Ray), 20 glowing ores."
 
 permissions:
   contents: read
@@ -23,25 +27,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect Bedrock version types & upload top 11 versions
+      - name: Upload .mcpack to CurseForge Bedrock (latest + 10 lower)
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CF_ID: ${{ inputs.curseforge_id }}
           PACK_PATH: ${{ inputs.pack_path }}
           DISPLAY_NAME: ${{ inputs.display_name }}
+          CHANGELOG: ${{ inputs.changelog }}
         run: |
           python3 - <<'PY'
-          import json, mimetypes, os, re, urllib.error, urllib.request, uuid
+          import json, mimetypes, os, urllib.error, urllib.request, uuid
 
           cf_token = os.environ["CURSEFORGE_TOKEN"].strip()
           cf_id = os.environ["CF_ID"].strip()
           pack_path = os.environ["PACK_PATH"].strip()
           display = os.environ["DISPLAY_NAME"].strip()
-          ua = "apex-abhi/bedrock-uploader/1.2 (github-actions)"
+          changelog = os.environ["CHANGELOG"].strip()
+          ua = "apex-abhi/bedrock-uploader/1.3 (github-actions)"
+          base = "https://minecraft-bedrock.curseforge.com"
           cf_h = {"X-Api-Token": cf_token, "User-Agent": ua}
 
           def req(url, method="GET", headers=None, data=None):
-              with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or cf_h, method=method), timeout=60) as r:
+              with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or cf_h, method=method), timeout=90) as r:
                   return json.loads(r.read().decode())
 
           def enc(fields, files):
@@ -57,21 +64,25 @@ jobs:
               out.extend(f"--{b}--\r\n".encode())
               return bytes(out), f"multipart/form-data; boundary={b}"
 
-          vtypes = req("https://minecraft.curseforge.com/api/game/version-types")
-          print("ALL MC VERSION TYPES:", [(t["id"], t.get("name"), t.get("slug")) for t in vtypes])
-          allv = req("https://minecraft.curseforge.com/api/game/versions")
+          allv = req(f"{base}/api/game/versions")
+          top11 = allv[-11:]
+          ids = sorted({e["id"] for e in top11})
+          print("Selected latest + 10 lower:", [(e.get("name"), e.get("id")) for e in top11])
 
-          # Check which version type(s) have Bedrock versions
-          for t in vtypes:
-              sample = [e["name"] for e in allv if e.get("gameVersionTypeID") == t["id"]]
-              if any("26." in s or "1.21" in s or "bedrock" in s.lower() for s in sample):
-                  print(f"TYPE {t['id']} ({t.get('name')} / {t.get('slug')}): count={len(sample)} tail={sample[-6:]}")
-
-          # Check curseforge.com legacy bedrock subdomain too
-          for host in ("https://bedrock.curseforge.com", "https://mcpe.curseforge.com", "https://minecraft-bedrock.curseforge.com"):
-              try:
-                  r = req(f"{host}/api/game/versions")
-                  print(f"HOST {host}: versions count={len(r)} tail={[(e.get('name'), e.get('id'), e.get('gameVersionTypeID')) for e in r[-12:]]}")
-              except Exception as ex:
-                  print(f"HOST {host} ERR: {ex}")
+          meta = {
+              "changelog": changelog,
+              "changelogType": "markdown",
+              "displayName": display,
+              "gameVersions": ids,
+              "releaseType": "release",
+          }
+          jb = open(pack_path, "rb").read()
+          body, ct = enc([("metadata", json.dumps(meta))], [("file", os.path.basename(pack_path), jb, "application/zip")])
+          try:
+              rr = req(f"{base}/api/projects/{cf_id}/upload-file", method="POST",
+                       headers={"X-Api-Token": cf_token, "Content-Type": ct, "User-Agent": ua}, data=body)
+              print(f"[CF-BEDROCK] {display} -> File ID: {rr.get('id')}")
+          except urllib.error.HTTPError as e:
+              print(f"HTTP {e.code}: {e.read().decode('utf-8', errors='replace')}")
+              raise
           PY
