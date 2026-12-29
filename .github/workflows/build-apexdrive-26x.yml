@@ -1,0 +1,128 @@
+name: Build & Publish ApexDrive 26.2–26.4.1 (CurseForge)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build_publish_26x:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Gradle 9.9.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.2"
+
+      - name: Build ApexDrive 26.2, 26.3, 26.4.1
+        run: |
+          mkdir -p dist-ad
+
+          # 26.2
+          cp -r apexdrive-26 /tmp/ad-262
+          sed -i 's/>=26\.1 <26\.2/>=26.2 <26.3/' /tmp/ad-262/src/main/resources/fabric.mod.json
+          (cd /tmp/ad-262 && gradle build --no-daemon -Pminecraft_version=26.2 -Pfabric_api_version=0.161.2+26.2 -Pmod_version=1.1.0+mc26.2 && cp build/libs/apexdrive-1.1.0+mc26.2.jar "$GITHUB_WORKSPACE/dist-ad/") || echo "FAILED apexdrive-26.2"
+
+          # 26.3
+          cp -r apexdrive-26 /tmp/ad-263
+          sed -i 's/>=26\.1 <26\.2/>=26.3 <26.4/' /tmp/ad-263/src/main/resources/fabric.mod.json
+          sed -i 's/InputConstants\.Type\.KEYSYM/InputConstants.Type.KEYBOARD/g' /tmp/ad-263/src/main/java/dev/apexdrive/client/ApexDriveClient.java
+          (cd /tmp/ad-263 && gradle build --no-daemon -Pminecraft_version=26.3 -Pfabric_api_version=0.170.0+26.3 -Pmod_version=1.1.0+mc26.3 && cp build/libs/apexdrive-1.1.0+mc26.3.jar "$GITHUB_WORKSPACE/dist-ad/") || echo "FAILED apexdrive-26.3"
+
+          # 26.4.1
+          (cd apexdrive-264 && rm -rf build/libs && gradle build --no-daemon && cp build/libs/apexdrive-1.1.0+mc26.4.1.jar "$GITHUB_WORKSPACE/dist-ad/") || echo "FAILED apexdrive-26.4.1"
+
+      - name: Audit & Publish built ApexDrive 26.x JARs to CurseForge 1915202
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          ls -lh dist-ad/
+          python3 - <<'PY'
+          import json, mimetypes, os, struct, urllib.error, urllib.request, uuid, zipfile
+
+          cf_token = os.environ["CURSEFORGE_TOKEN"].strip()
+          cf_id = "1915202"
+          ua = "apex-abhi/apexdrive-26x/1.1.0 (github-actions)"
+          cf_h = {"X-Api-Token": cf_token, "User-Agent": ua}
+
+          def enc(fields, files):
+              b = f"----AD26{uuid.uuid4().hex}"
+              out = bytearray()
+              for k, v in fields:
+                  out.extend(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode())
+              for k, fn, data, ct in files:
+                  ct = ct or mimetypes.guess_type(fn)[0] or "application/octet-stream"
+                  out.extend(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"{fn}\"\r\nContent-Type: {ct}\r\n\r\n".encode())
+                  out.extend(data)
+                  out.extend(b"\r\n")
+              out.extend(f"--{b}--\r\n".encode())
+              return bytes(out), f"multipart/form-data; boundary={b}"
+
+          def req(url, method="GET", headers=None, data=None):
+              r = urllib.request.Request(url, data=data, headers=headers or cf_h, method=method)
+              with urllib.request.urlopen(r, timeout=90) as resp:
+                  return resp.status, json.loads(resp.read().decode())
+
+          vtypes = req("https://minecraft.curseforge.com/api/game/version-types")[1]
+          allv = req("https://minecraft.curseforge.com/api/game/versions")[1]
+          mc_t = {t["id"] for t in vtypes if str(t.get("slug", "")).startswith("minecraft")}
+          ld_t = {t["id"] for t in vtypes if t.get("slug") == "modloader"}
+          jv_t = {t["id"] for t in vtypes if t.get("slug") == "java"}
+          en_t = {t["id"] for t in vtypes if t.get("slug") == "environment"}
+
+          targets = [
+              ("dist-ad/apexdrive-1.1.0+mc26.2.jar", "ApexDrive 1.1.0 (Fabric 26.2)", ["26.2"]),
+              ("dist-ad/apexdrive-1.1.0+mc26.3.jar", "ApexDrive 1.1.0 (Fabric 26.3)", ["26.3"]),
+              ("dist-ad/apexdrive-1.1.0+mc26.4.1.jar", "ApexDrive 1.1.0 (Fabric 26.4–26.4.1)", ["26.4", "26.4.1"]),
+          ]
+
+          for jar, display, mcs in targets:
+              if not os.path.isfile(jar):
+                  print(f"[SKIP] Missing {jar}")
+                  continue
+              with zipfile.ZipFile(jar) as z:
+                  fmj = json.loads(z.read("fabric.mod.json"))
+                  for n in z.namelist():
+                      if n.endswith(".json"):
+                          json.loads(z.read(n))
+                  majors = {struct.unpack(">H", z.read(c)[6:8])[0] for c in z.namelist() if c.endswith(".class")}
+                  tex = [n for n in z.namelist() if n.startswith("assets/apexdrive/textures/entity/") and n.endswith(".png")]
+                  snd = [n for n in z.namelist() if n.startswith("assets/apexdrive/sounds/") and n.endswith(".ogg")]
+                  assert majors == {69} and len(tex) == 13 and len(snd) == 10
+                  print(f"[AUDIT OK] {jar} | {fmj['version']} | mc={fmj['depends']['minecraft']} | tex={len(tex)} snd={len(snd)} majors={majors}")
+
+              ids, matched = [], []
+              for e in allv:
+                  n, tid = e.get("name"), e.get("gameVersionTypeID")
+                  if n in mcs and tid in mc_t:
+                      ids.append(e["id"]); matched.append((n, e["id"]))
+                  elif n == "Fabric" and tid in ld_t:
+                      ids.append(e["id"])
+                  elif n == "Java 25" and tid in jv_t:
+                      ids.append(e["id"])
+                  elif n in ("Client", "Server") and tid in en_t:
+                      ids.append(e["id"])
+              meta = {
+                  "changelog": f"### {display}\nNative Java 25 build with all 13 mob-shaped 3D vehicles & unique Right-Click / V weapons and missiles.",
+                  "changelogType": "markdown",
+                  "displayName": display,
+                  "gameVersions": sorted(set(ids)),
+                  "releaseType": "release",
+                  "relations": {"projects": [{"slug": "fabric-api", "type": "requiredDependency"}]},
+              }
+              jb = open(jar, "rb").read()
+              body, ct = enc([("metadata", json.dumps(meta))], [("file", os.path.basename(jar), jb, "application/java-archive")])
+              _, rr = req(f"https://minecraft.curseforge.com/api/projects/{cf_id}/upload-file", method="POST",
+                          headers={"X-Api-Token": cf_token, "Content-Type": ct, "User-Agent": ua}, data=body)
+              print(f"[CF] {display} -> File ID: {rr.get('id')} (MC={matched})")
+          PY
