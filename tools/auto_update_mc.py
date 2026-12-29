@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """
 Checks Fabric Meta + Fabric API daily for any NEW stable Minecraft version (26.x+).
-For each missing version on Hollow Chime (MvIW1YQJ / 1910865) or Echo Compass (UBgFWSJf / 1910956):
+For each missing version across ALL 5 existing mods:
+  - Echo Compass (UBgFWSJf / CF 1910956)
+  - Hollow Chime (MvIW1YQJ / CF 1910865)
+  - ApexRay      (vtpTea8P / CF 1772796)
+  - ApexESP      (HliSB1dr / CF 1776169)
+  - ApexOreEsp   (RuD6IGbK / CF 1781501)
   1. Compiles the real native mod JAR with Gradle + Fabric Loom 1.20.2.
   2. Audits fabric.mod.json and all bundled JSONs.
   3. Publishes ONLY passing builds to Modrinth & CurseForge (keeps AI disclosures ON).
@@ -18,23 +23,52 @@ import urllib.request
 import uuid
 import zipfile
 
-USER_AGENT = "apex-abhi/auto-mc-updater/1.0 (github-actions)"
+USER_AGENT = "apex-abhi/auto-mc-updater/1.1 (github-actions)"
 MODS = [
     {
         "title": "Echo Compass",
-        "dir": "echo-compass-26",
+        "dir": "echo-compass-264",
         "archive_prefix": "echocompass",
         "base_version": "1.0.1",
         "modrinth_id": "UBgFWSJf",
         "curseforge_id": "1910956",
+        "cf_env": ("Client", "Server"),
     },
     {
         "title": "Hollow Chime",
-        "dir": "hollow-chime-26",
+        "dir": "hollow-chime-264",
         "archive_prefix": "hollowchime",
         "base_version": "1.0.1",
         "modrinth_id": "MvIW1YQJ",
         "curseforge_id": "1910865",
+        "cf_env": ("Client", "Server"),
+    },
+    {
+        "title": "ApexRay",
+        "dir": "apexray-264",
+        "archive_prefix": "apexray",
+        "base_version": "1.0.1",
+        "modrinth_id": "vtpTea8P",
+        "curseforge_id": "1772796",
+        "cf_env": ("Client",),
+    },
+    {
+        "title": "ApexESP",
+        "dir": "apexesp-264",
+        "archive_prefix": "apexesp",
+        "base_version": "1.0.1",
+        "modrinth_id": "HliSB1dr",
+        "curseforge_id": "1776169",
+        "cf_env": ("Client",),
+    },
+    {
+        "title": "ApexOreEsp",
+        "dir": "apexoreesp-264",
+        "archive_prefix": "apexoreesp",
+        "base_version": "1.0.1",
+        "modrinth_id": "RuD6IGbK",
+        "curseforge_id": "1781501",
+        "cf_env": ("Client",),
     },
 ]
 
@@ -127,6 +161,15 @@ def main():
     uploaded = []
 
     for mod in MODS:
+        # Check project review status on Modrinth
+        try:
+            _, praw = http_req(f"https://api.modrinth.com/v2/project/{mod['modrinth_id']}", headers=mr_hdrs)
+            pdata = json.loads(praw)
+            pstatus = pdata.get("status", "unknown")
+            print(f"[STATUS] {mod['title']} ({mod['modrinth_id']}): {pstatus}")
+        except Exception as exc:
+            print(f"[STATUS-WARN] {mod['title']}: {exc}")
+
         _, raw_vers = http_req(f"https://api.modrinth.com/v2/project/{mod['modrinth_id']}/version", headers=mr_hdrs)
         covered_mc = set()
         for v in json.loads(raw_vers):
@@ -209,6 +252,7 @@ def main():
 
             # Upload CurseForge
             cf_ids = []
+            allowed_env = mod.get("cf_env", ("Client", "Server"))
             for e in all_cf_versions:
                 name, tid = e.get("name"), e.get("gameVersionTypeID")
                 if name in gv and tid in mc_type_ids:
@@ -217,7 +261,7 @@ def main():
                     cf_ids.append(e["id"])
                 elif name == "Java 25" and tid in java_type_ids:
                     cf_ids.append(e["id"])
-                elif name in ("Client", "Server") and tid in env_type_ids:
+                elif name in allowed_env and tid in env_type_ids:
                     cf_ids.append(e["id"])
             if cf_ids:
                 meta = {

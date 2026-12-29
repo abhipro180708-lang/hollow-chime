@@ -39,8 +39,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue create \
-            --repo "${{ github.repository }}" \
-            --title "Auto-Update: New Minecraft version needs manual port" \
-            --body "The daily auto-updater detected a Minecraft version that failed to compile cleanly. Check Actions run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            || true
+          EXISTING=$(gh issue list --repo "${{ github.repository }}" --state open --search "Auto-Update: New Minecraft version needs manual port" --json number --jq 'length' || echo "0")
+          if [ "$EXISTING" = "0" ]; then
+            gh issue create \
+              --repo "${{ github.repository }}" \
+              --title "Auto-Update: New Minecraft version needs manual port" \
+              --body "The daily auto-updater detected a Minecraft version that failed to compile cleanly. Check Actions run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+              || true
+          else
+            echo "Open auto-update issue already exists; skipping duplicate."
+          fi
