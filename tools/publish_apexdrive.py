@@ -117,7 +117,9 @@ def main():
     icon_bytes = open(icon_path, "rb").read() if os.path.isfile(icon_path) else b""
 
     # --- MODRINTH ---
-    if mr_token:
+    skip_mr = os.environ.get("SKIP_MODRINTH", "").strip() == "1"
+    submit_mr = os.environ.get("SUBMIT_MODRINTH", "").strip() == "1"
+    if mr_token and not skip_mr:
         mr_h = {"Authorization": mr_token, "User-Agent": UA}
         if not mr_id:
             code, uraw = req("https://api.modrinth.com/v2/user", headers=mr_h)
@@ -132,14 +134,6 @@ def main():
                         mod_msg = p.get("moderator_message") or {}
                         if p.get("status") in ("rejected", "withheld", "archived") or mod_msg:
                             print(f"[MR-DETAIL] {p.get('slug')} ({p.get('id')}) status={p.get('status')} thread={p.get('thread_id')} msg={json.dumps(mod_msg)}")
-                            tid = p.get("thread_id")
-                            if tid:
-                                tc, traw = req(f"https://api.modrinth.com/v2/thread/{tid}", headers=mr_h)
-                                if tc == 200:
-                                    msgs = json.loads(traw).get("messages", [])
-                                    for m in msgs[-3:]:
-                                        body_txt = (m.get("body") or {}).get("body", "") if isinstance(m.get("body"), dict) else str(m.get("body"))
-                                        print(f"[MR-THREAD] {p.get('slug')}: {body_txt[:350]}")
                         if p.get("slug", "").lower() in ("apexdrive", "apex-drive") or "apexdrive" in p.get("title", "").lower():
                             mr_id = p["id"]
         if not mr_id:
@@ -174,7 +168,6 @@ def main():
                         break
 
         if mr_id:
-            # Check existing versions
             code, vraw = req(f"https://api.modrinth.com/v2/project/{mr_id}/version", headers=mr_h)
             existing = {v["version_number"]: v["id"] for v in json.loads(vraw)} if code == 200 else {}
             vnum = "1.1.0+mc26.1.2"
@@ -199,7 +192,6 @@ def main():
                 code, resp = req("https://api.modrinth.com/v2/version", method="POST", headers=rh, data=body)
                 print(f"[MR-UPLOAD] HTTP {code}: {resp[:300]}")
 
-            # Set honest AI disclosure ON
             ph = dict(mr_h); ph["Content-Type"] = "application/json"
             dc, dresp = req(
                 f"https://api.modrinth.com/v3/project/{mr_id}/disclosures",
@@ -209,14 +201,18 @@ def main():
             )
             print(f"[MR-DISCLOSURE] {mr_id}: HTTP {dc}")
 
-            # Attempt to submit for review (move out of draft)
-            sc, sresp = req(
-                f"https://api.modrinth.com/v2/project/{mr_id}",
-                method="PATCH",
-                headers=ph,
-                data=json.dumps({"status": "processing"}).encode("utf-8"),
-            )
-            print(f"[MR-SUBMIT] {mr_id}: HTTP {sc} {sresp[:200]}")
+            if submit_mr:
+                sc, sresp = req(
+                    f"https://api.modrinth.com/v2/project/{mr_id}",
+                    method="PATCH",
+                    headers=ph,
+                    data=json.dumps({"status": "processing"}).encode("utf-8"),
+                )
+                print(f"[MR-SUBMIT] {mr_id}: HTTP {sc} {sresp[:200]}")
+            else:
+                print(f"[MR-DRAFT-SAFE] Keeping {mr_id} in draft (SKIP submit to protect account).")
+    elif skip_mr:
+        print("[MR-SKIPPED] CurseForge-only upload requested; Modrinth draft left untouched.")
 
     # --- CURSEFORGE ---
     if cf_token and cf_id:

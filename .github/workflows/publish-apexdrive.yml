@@ -11,6 +11,10 @@ on:
         description: "CurseForge numeric project ID (leave blank until created)"
         required: false
         default: ""
+      skip_modrinth:
+        description: "Set 1 to skip Modrinth (leave draft untouched)"
+        required: false
+        default: "0"
 
 permissions:
   contents: read
@@ -56,6 +60,7 @@ jobs:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           MODRINTH_PROJECT_ID: ${{ inputs.modrinth_id }}
           CURSEFORGE_PROJECT_ID: ${{ inputs.curseforge_id }}
+          SKIP_MODRINTH: ${{ inputs.skip_modrinth }}
         run: |
           JAR=$(ls apexdrive-26/build/libs/apexdrive-*.jar | grep -v sources | head -n 1)
           APEXDRIVE_JAR="$JAR" python3 tools/publish_apexdrive.py
