@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -27,12 +27,21 @@ jobs:
         with:
           gradle-version: "9.9.2"
 
-      - name: Check & build any new stable MC versions
-        id: updater
+      - name: Check & build any new stable MC versions (all 6 mods)
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: python3 tools/auto_update_mc.py
+
+      - name: Save updated CurseForge version state
+        run: |
+          if ! git diff --quiet tools/auto_update_state.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tools/auto_update_state.json
+            git commit -m "chore(auto-update): record newly published MC versions"
+            git push
+          fi
 
       - name: Open GitHub Issue if a new MC version needs a manual port
         if: ${{ failure() }}

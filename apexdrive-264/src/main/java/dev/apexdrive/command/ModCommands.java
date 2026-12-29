@@ -21,7 +21,7 @@ public final class ModCommands {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("apexdrive")
                         .then(Commands.literal("give")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(src -> src.getEntity() instanceof ServerPlayer sp && sp.isCreative())
                                 .executes(ctx -> {
                                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                                     p.getInventory().add(new ItemStack(ModItems.APEX_SADDLE, 1));
@@ -30,7 +30,7 @@ public final class ModCommands {
                                     return 1;
                                 }))
                         .then(Commands.literal("spawn")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(src -> src.getEntity() instanceof ServerPlayer sp && sp.isCreative())
                                 .then(Commands.argument("type", StringArgumentType.word())
                                         .suggests((ctx, builder) -> {
                                             for (VehicleType vt : VehicleType.values()) {
@@ -55,7 +55,7 @@ public final class ModCommands {
                                             return 1;
                                         })))
                         .then(Commands.literal("refuel")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(src -> src.getEntity() instanceof ServerPlayer sp && sp.isCreative())
                                 .executes(ctx -> {
                                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                                     if (p.getVehicle() instanceof ApexVehicleEntity v) {

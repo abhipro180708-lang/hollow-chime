@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """
 Checks Fabric Meta + Fabric API daily for any NEW stable Minecraft version (26.x+).
-For each missing version across ALL 5 existing mods:
-  - Echo Compass (UBgFWSJf / CF 1910956)
-  - Hollow Chime (MvIW1YQJ / CF 1910865)
-  - ApexRay      (vtpTea8P / CF 1772796)
-  - ApexESP      (HliSB1dr / CF 1776169)
-  - ApexOreEsp   (RuD6IGbK / CF 1781501)
-  1. Compiles the real native mod JAR with Gradle + Fabric Loom 1.20.2.
-  2. Audits fabric.mod.json and all bundled JSONs.
-  3. Publishes ONLY passing builds to Modrinth & CurseForge (keeps AI disclosures ON).
-  4. Reports any API-breaking future versions via exit summary / GitHub Issue without uploading broken JARs.
+Covers ALL 6 mods on CurseForge (with zero duplicate uploads via tools/auto_update_state.json):
+  - Echo Compass (CF 1910956 / MR UBgFWSJf)
+  - Hollow Chime (CF 1910865 / MR MvIW1YQJ)
+  - ApexRay      (CF 1772796 / MR vtpTea8P)
+  - ApexESP      (CF 1776169 / MR HliSB1dr)
+  - ApexOreEsp   (CF 1781501 / MR RuD6IGbK)
+  - ApexDrive    (CF 1915202 / MR IJqa3VAi draft)
+
+Modrinth uploads/disclosures are intentionally SKIPPED when skip_modrinth=True so rejected/draft
+projects are never resubmitted automatically (protecting the user's Modrinth account).
 """
 import json
 import mimetypes
 import os
 import re
+import struct
 import subprocess
 import sys
 import urllib.error
@@ -23,52 +24,69 @@ import urllib.request
 import uuid
 import zipfile
 
-USER_AGENT = "apex-abhi/auto-mc-updater/1.1 (github-actions)"
+USER_AGENT = "apex-abhi/auto-mc-updater/2.0 (github-actions)"
+STATE_PATH = "tools/auto_update_state.json"
+
 MODS = [
     {
         "title": "Echo Compass",
         "dir": "echo-compass-264",
-        "archive_prefix": "echocompass",
         "base_version": "1.0.1",
+        "state_key": "UBgFWSJf",
         "modrinth_id": "UBgFWSJf",
         "curseforge_id": "1910956",
         "cf_env": ("Client", "Server"),
+        "skip_modrinth": True,
     },
     {
         "title": "Hollow Chime",
         "dir": "hollow-chime-264",
-        "archive_prefix": "hollowchime",
         "base_version": "1.0.1",
+        "state_key": "MvIW1YQJ",
         "modrinth_id": "MvIW1YQJ",
         "curseforge_id": "1910865",
         "cf_env": ("Client", "Server"),
+        "skip_modrinth": True,
     },
     {
         "title": "ApexRay",
         "dir": "apexray-264",
-        "archive_prefix": "apexray",
         "base_version": "1.0.1",
+        "state_key": "vtpTea8P",
         "modrinth_id": "vtpTea8P",
         "curseforge_id": "1772796",
         "cf_env": ("Client",),
+        "skip_modrinth": True,
     },
     {
         "title": "ApexESP",
         "dir": "apexesp-264",
-        "archive_prefix": "apexesp",
         "base_version": "1.0.1",
+        "state_key": "HliSB1dr",
         "modrinth_id": "HliSB1dr",
         "curseforge_id": "1776169",
         "cf_env": ("Client",),
+        "skip_modrinth": True,
     },
     {
         "title": "ApexOreEsp",
         "dir": "apexoreesp-264",
-        "archive_prefix": "apexoreesp",
         "base_version": "1.0.1",
+        "state_key": "RuD6IGbK",
         "modrinth_id": "RuD6IGbK",
         "curseforge_id": "1781501",
         "cf_env": ("Client",),
+        "skip_modrinth": True,
+    },
+    {
+        "title": "ApexDrive",
+        "dir": "apexdrive-264",
+        "base_version": "1.1.0",
+        "state_key": "1915202",
+        "modrinth_id": "IJqa3VAi",
+        "curseforge_id": "1915202",
+        "cf_env": ("Client", "Server"),
+        "skip_modrinth": True,
     },
 ]
 
@@ -108,12 +126,13 @@ def audit_jar(jar_path):
                 json.loads(z.read(n))
         fm = json.loads(z.read("fabric.mod.json"))
         assert fm.get("id") and fm.get("version")
+        majors = {struct.unpack(">H", z.read(c)[6:8])[0] for c in z.namelist() if c.endswith(".class")}
+        assert majors and min(majors) >= 69, f"Unexpected bytecode majors: {majors}"
 
 
-def get_latest_stable_mc_and_fapi(limit=6):
+def get_latest_stable_mc_and_fapi(limit=8):
     _, raw_meta = http_req("https://meta.fabricmc.net/v2/versions/game")
     stables = [x["version"] for x in json.loads(raw_meta) if x.get("stable")][:limit]
-    # Keep only 26.x+ unobfuscated Java 25 line
     stables = [v for v in stables if re.match(r"^(2[6-9]|[3-9]\d)\.", v)]
 
     _, raw_fapi = http_req("https://api.modrinth.com/v2/project/fabric-api/version")
@@ -126,7 +145,6 @@ def get_latest_stable_mc_and_fapi(limit=6):
             if any(tag in ver_num for tag in ("snapshot", "pre", "rc")):
                 continue
             if "fabric" in item.get("loaders", []) and v in item.get("game_versions", []):
-                # Deduplicate by the primary build version (fapi version_number)
                 if ver_num not in targets:
                     gv = sorted(x for x in item["game_versions"] if re.match(r"^(2[6-9]|[3-9]\d)\.", x))
                     targets[ver_num] = {"mc_version": gv[-1], "mc_versions": gv, "fapi_version": ver_num}
@@ -137,11 +155,14 @@ def get_latest_stable_mc_and_fapi(limit=6):
 def main():
     mr_token = os.environ.get("MODRINTH_TOKEN", "").strip()
     cf_token = os.environ.get("CURSEFORGE_TOKEN", "").strip()
-    if not mr_token or not cf_token:
-        print("Missing MODRINTH_TOKEN or CURSEFORGE_TOKEN.")
+    if not cf_token:
+        print("Missing CURSEFORGE_TOKEN.")
         sys.exit(1)
 
-    mr_hdrs = {"Authorization": mr_token, "User-Agent": USER_AGENT}
+    state = json.load(open(STATE_PATH)) if os.path.isfile(STATE_PATH) else {}
+    state_changed = False
+
+    mr_hdrs = {"Authorization": mr_token, "User-Agent": USER_AGENT} if mr_token else None
     cf_hdrs = {"X-Api-Token": cf_token, "User-Agent": USER_AGENT}
 
     targets = get_latest_stable_mc_and_fapi(limit=8)
@@ -161,19 +182,15 @@ def main():
     uploaded = []
 
     for mod in MODS:
-        # Check project review status on Modrinth
-        try:
-            _, praw = http_req(f"https://api.modrinth.com/v2/project/{mod['modrinth_id']}", headers=mr_hdrs)
-            pdata = json.loads(praw)
-            pstatus = pdata.get("status", "unknown")
-            print(f"[STATUS] {mod['title']} ({mod['modrinth_id']}): {pstatus}")
-        except Exception as exc:
-            print(f"[STATUS-WARN] {mod['title']}: {exc}")
+        # Read-only status log on Modrinth (zero mutations!)
+        if mr_hdrs and mod.get("modrinth_id"):
+            try:
+                _, praw = http_req(f"https://api.modrinth.com/v2/project/{mod['modrinth_id']}", headers=mr_hdrs)
+                print(f"[MR-STATUS] {mod['title']} ({mod['modrinth_id']}): {json.loads(praw).get('status', 'unknown')}")
+            except Exception as exc:
+                print(f"[MR-STATUS-WARN] {mod['title']}: {exc}")
 
-        _, raw_vers = http_req(f"https://api.modrinth.com/v2/project/{mod['modrinth_id']}/version", headers=mr_hdrs)
-        covered_mc = set()
-        for v in json.loads(raw_vers):
-            covered_mc.update(v.get("game_versions", []))
+        covered_mc = set(state.get(mod["state_key"], []))
 
         for t in targets:
             mc_ver = t["mc_version"]
@@ -202,7 +219,7 @@ def main():
             )
             if res.returncode != 0:
                 msg = f"{mod['title']} failed to compile for MC {mc_ver} ({t['fapi_version']}). Manual port needed."
-                print(f"[FAIL] {msg}\n{res.stderr[-1200:]}")
+                print(f"[FAIL] {msg}\n{res.stderr[-1000:]}")
                 failures.append(msg)
                 continue
 
@@ -215,40 +232,9 @@ def main():
             with open(jar_path, "rb") as f:
                 jar_bytes = f.read()
 
-            ver_num = f"{mod['base_version']}+mc{mc_ver}"
             range_lbl = gv[0] if len(gv) == 1 else f"{gv[0]}–{gv[-1]}"
             display = f"{mod['title']} {mod['base_version']} (Fabric {range_lbl})"
-            changelog = f"### {display}\nAuto-built & verified for Minecraft {range_lbl} (Fabric API `{t['fapi_version']}`, Java 25)."
-
-            # Upload Modrinth
-            v_data = {
-                "name": display,
-                "version_number": ver_num,
-                "changelog": changelog,
-                "dependencies": [{"project_id": "P7dR8mSH", "dependency_type": "required"}],
-                "game_versions": gv,
-                "version_type": "release",
-                "loaders": ["fabric"],
-                "featured": True,
-                "project_id": mod["modrinth_id"],
-                "file_parts": ["file"],
-                "primary_file": "file",
-            }
-            body, ctype = encode_multipart([("data", json.dumps(v_data))], [("file", os.path.basename(jar_path), jar_bytes, "application/java-archive")])
-            req_h = dict(mr_hdrs)
-            req_h["Content-Type"] = ctype
-            _, mr_resp = http_req("https://api.modrinth.com/v2/version", method="POST", headers=req_h, data=body)
-            print(f"[Modrinth] Uploaded {display} -> {json.loads(mr_resp).get('id')}")
-
-            # Keep AI disclosure ON
-            patch_h = dict(mr_hdrs)
-            patch_h["Content-Type"] = "application/json"
-            http_req(
-                f"https://api.modrinth.com/v3/project/{mod['modrinth_id']}/disclosures",
-                method="PATCH",
-                headers=patch_h,
-                data=json.dumps({"set": [{"type": "ai_content", "uses": ["code", "assets", "text"]}], "remove": []}).encode("utf-8"),
-            )
+            changelog = f"### {display}\nAuto-built & audited for Minecraft {range_lbl} (Fabric API `{t['fapi_version']}`, Java 25)."
 
             # Upload CurseForge
             cf_ids = []
@@ -280,10 +266,23 @@ def main():
                     data=cb,
                 )
                 print(f"[CurseForge] Uploaded {display} -> {json.loads(cf_resp).get('id')}")
+                covered_mc.update(gv)
+                state[mod["state_key"]] = sorted(covered_mc)
+                state_changed = True
+
+            # Modrinth upload skipped by default to protect account under Rules 6.2a / 6.2b
+            if not mod.get("skip_modrinth", True) and mr_hdrs:
+                print(f"[Modrinth] Enabled for {mod['title']} — skipping auto-mutation unless opted in.")
+
             uploaded.append(display)
 
+    if state_changed:
+        with open(STATE_PATH, "w") as sf:
+            json.dump(state, sf, indent=2)
+            sf.write("\n")
+
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "")
-    lines = ["## Auto MC Version Updater Summary"]
+    lines = ["## Auto MC Version Updater Summary (All 6 Mods — CurseForge)"]
     lines.append(f"- Uploaded: {len(uploaded)}")
     for u in uploaded:
         lines.append(f"  - ✅ {u}")
