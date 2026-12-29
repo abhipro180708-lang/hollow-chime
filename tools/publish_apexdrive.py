@@ -131,7 +131,15 @@ def main():
                     for p in projs:
                         mod_msg = p.get("moderator_message") or {}
                         if p.get("status") in ("rejected", "withheld", "archived") or mod_msg:
-                            print(f"[MR-DETAIL] {p.get('slug')} ({p.get('id')}) status={p.get('status')} msg={json.dumps(mod_msg)}")
+                            print(f"[MR-DETAIL] {p.get('slug')} ({p.get('id')}) status={p.get('status')} thread={p.get('thread_id')} msg={json.dumps(mod_msg)}")
+                            tid = p.get("thread_id")
+                            if tid:
+                                tc, traw = req(f"https://api.modrinth.com/v2/thread/{tid}", headers=mr_h)
+                                if tc == 200:
+                                    msgs = json.loads(traw).get("messages", [])
+                                    for m in msgs[-3:]:
+                                        body_txt = (m.get("body") or {}).get("body", "") if isinstance(m.get("body"), dict) else str(m.get("body"))
+                                        print(f"[MR-THREAD] {p.get('slug')}: {body_txt[:350]}")
                         if p.get("slug", "").lower() in ("apexdrive", "apex-drive") or "apexdrive" in p.get("title", "").lower():
                             mr_id = p["id"]
         if not mr_id:
@@ -140,7 +148,7 @@ def main():
                     "slug": slug_try,
                     "title": "ApexDrive",
                     "description": SUMMARY,
-                    "categories": ["transportation", "mobs", "equipment", "adventure"],
+                    "categories": ["transportation", "mobs", "equipment"],
                     "client_side": "required",
                     "server_side": "required",
                     "body": DESCRIPTION,
