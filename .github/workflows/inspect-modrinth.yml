@@ -10,38 +10,26 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Inspect Modrinth API details
+      - name: Dump full rejection reasons
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request, urllib.error
-
-          h = {"Authorization": os.environ["MODRINTH_TOKEN"].strip(), "User-Agent": "apex-abhi/inspector/1.0"}
-          def get(url, method="GET", data=None):
-              hdrs = dict(h)
-              if data is not None:
-                  hdrs["Content-Type"] = "application/json"
-                  data = json.dumps(data).encode()
-              req = urllib.request.Request(url, headers=hdrs, method=method, data=data)
-              try:
-                  with urllib.request.urlopen(req, timeout=30) as r:
-                      return r.status, json.loads(r.read().decode())
-              except urllib.error.HTTPError as e:
-                  raw = e.read().decode("utf-8", errors="replace")
-                  try: return e.code, json.loads(raw)
-                  except: return e.code, raw
-
-          _, u = get("https://api.modrinth.com/v2/user")
-          _, projs = get(f"https://api.modrinth.com/v2/user/{u['id']}/projects")
-          print("=== PROJECTS ===")
+          import json, os, urllib.request
+          h = {"Authorization": os.environ["MODRINTH_TOKEN"].strip(), "User-Agent": "apex-abhi/inspector/1.1"}
+          def get(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30) as r:
+                  return json.loads(r.read().decode())
+          u = get("https://api.modrinth.com/v2/user")
+          projs = get(f"https://api.modrinth.com/v2/user/{u['id']}/projects")
           for p in projs:
-              print(p.get("slug"), p.get("id"), "status=", p.get("status"), "thread=", p.get("thread_id"))
-              if p.get("status") == "rejected" and p.get("thread_id"):
-                  sc, tr = get(f"https://api.modrinth.com/v2/thread/{p['thread_id']}")
-                  print(f"  THREAD HTTP {sc}:", json.dumps(tr)[:1800])
-
-          print("=== APEXDRIVE SUBMIT NAGS ===")
-          sc, resp = get("https://api.modrinth.com/v2/project/IJqa3VAi", method="PATCH", data={"status": "processing"})
-          print(f"SUBMIT HTTP {sc}:", json.dumps(resp))
+              print(f"=== {p.get('slug')} ({p.get('id')}) status={p.get('status')} ===")
+              tid = p.get("thread_id")
+              if tid:
+                  tr = get(f"https://api.modrinth.com/v2/thread/{tid}")
+                  for iss in tr.get("issues", []):
+                      why = iss.get("why", {})
+                      print(f"  ISSUE: {why.get('issue_id')} | {why.get('title')} | verdict={iss.get('verdict')}")
+                      msg = (why.get("message") or "").replace("\n", " ")
+                      print(f"    MSG: {msg[:500]}")
           PY
