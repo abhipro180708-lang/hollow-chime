@@ -49,7 +49,7 @@ public class ApexVehicleRenderer extends EntityRenderer<ApexVehicleEntity, ApexV
         poseStack.translate(0.0f, -1.501f, 0.0f);
 
         if (state.vehicleType.canFly) {
-            poseStack.rotateDegrees(Axis.XP, Mth.clamp(state.pitch * 0.45f, -18f, 18f));
+            poseStack.rotateDegrees(Axis.XP, Math.clamp(state.pitch * 0.45f, -18f, 18f));
         }
 
         int overlay = state.hurt ? (OverlayTexture.RED_OVERLAY_V << 16) : OverlayTexture.NO_OVERLAY;

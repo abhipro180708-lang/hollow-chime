@@ -45,7 +45,7 @@ public class ApexDriveClient implements ClientModInitializer {
                 while (nitroKey.consumeClick()) {
                     ClientPlayNetworking.send(NitroPayload.INSTANCE);
                 }
-                boolean wantsFire = (client.screen == null && client.options.keyUse.isDown()) || fireKey.consumeClick();
+                boolean wantsFire = (client.mouseHandler.isMouseGrabbed() && client.options.keyUse.isDown()) || fireKey.consumeClick();
                 if (wantsFire && clientFireDelay <= 0) {
                     clientFireDelay = 4;
                     ClientPlayNetworking.send(VehicleFirePayload.INSTANCE);

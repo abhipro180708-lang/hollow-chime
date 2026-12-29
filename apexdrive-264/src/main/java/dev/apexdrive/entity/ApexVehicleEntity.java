@@ -137,7 +137,7 @@ public class ApexVehicleEntity extends Mob {
     }
 
     public void setFuel(int value) {
-        this.entityData.set(FUEL, Mth.clamp(value, 0, MAX_FUEL));
+        this.entityData.set(FUEL, Math.clamp(value, 0, MAX_FUEL));
     }
 
     public int getFuelPercent() {

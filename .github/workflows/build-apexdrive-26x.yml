@@ -33,6 +33,7 @@ jobs:
           sed -i 's/>=26\.1 <26\.2/>=26.2 <26.3/' /tmp/ad-262/src/main/resources/fabric.mod.json
           sed -i 's/import net\.minecraft\.world\.entity\.EntityType;/import net.minecraft.world.entity.EntityType;\nimport net.minecraft.world.entity.EntityTypes;/' /tmp/ad-262/src/main/java/dev/apexdrive/entity/VehicleType.java
           sed -i 's/EntityType\.\([A-Z_]*\)/EntityTypes.\1/g' /tmp/ad-262/src/main/java/dev/apexdrive/entity/VehicleType.java
+          sed -i 's/client\.screen == null/client.mouseHandler.isMouseGrabbed()/g' /tmp/ad-262/src/main/java/dev/apexdrive/client/ApexDriveClient.java
           python3 -c '
           for p in [
               "/tmp/ad-262/src/main/java/dev/apexdrive/client/render/ApexVehicleRenderer.java",
@@ -49,12 +50,17 @@ jobs:
           sed -i 's/>=26\.1 <26\.2/>=26.3 <26.4/' /tmp/ad-263/src/main/resources/fabric.mod.json
           sed -i 's/import net\.minecraft\.world\.entity\.EntityType;/import net.minecraft.world.entity.EntityType;\nimport net.minecraft.world.entity.EntityTypes;/' /tmp/ad-263/src/main/java/dev/apexdrive/entity/VehicleType.java
           sed -i 's/EntityType\.\([A-Z_]*\)/EntityTypes.\1/g' /tmp/ad-263/src/main/java/dev/apexdrive/entity/VehicleType.java
-          sed -i 's/InputConstants\.Type\.KEYSYM/InputConstants.Type.KEYBOARD/g' /tmp/ad-263/src/main/java/dev/apexdrive/client/ApexDriveClient.java
+          sed -i 's/InputConstants\.Type\.KEYSYM/InputConstants.Type.KEYBOARD/g; s/client\.screen == null/client.mouseHandler.isMouseGrabbed()/g' /tmp/ad-263/src/main/java/dev/apexdrive/client/ApexDriveClient.java
           cp apexdrive-264/src/main/java/dev/apexdrive/client/render/ApexVehicleRenderer.java /tmp/ad-263/src/main/java/dev/apexdrive/client/render/
           cp apexdrive-264/src/main/java/dev/apexdrive/client/render/ApexProjectileRenderer.java /tmp/ad-263/src/main/java/dev/apexdrive/client/render/
           (cd /tmp/ad-263 && gradle build --no-daemon -Pminecraft_version=26.3 -Pfabric_api_version=0.170.0+26.3 -Pmod_version=1.1.0+mc26.3 && cp build/libs/apexdrive-1.1.0+mc26.3.jar "$GITHUB_WORKSPACE/dist-ad/") || echo "FAILED apexdrive-26.3"
 
-          # 26.4.1
+          # 26.4.1 (and probe Commands permission constant if needed)
+          MC264=$(find /home/runner/.gradle -name '*26.4.1*.jar' | grep -i minecraft | head -n 1 || true)
+          if [ -n "$MC264" ]; then
+            echo "=== 26.4.1 Commands ==="
+            javap -cp "$MC264" -p net.minecraft.commands.Commands | grep -iE "LEVEL|PERMISSION|GAMEMASTER|ADMIN|OWNER|OP" || true
+          fi
           (cd apexdrive-264 && rm -rf build/libs && gradle build --no-daemon && cp build/libs/apexdrive-1.1.0+mc26.4.1.jar "$GITHUB_WORKSPACE/dist-ad/") || echo "FAILED apexdrive-26.4.1"
 
       - name: Audit & Publish built ApexDrive 26.x JARs to CurseForge 1915202
