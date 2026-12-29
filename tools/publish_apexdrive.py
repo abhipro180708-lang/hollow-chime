@@ -129,9 +129,11 @@ def main():
                     projs = json.loads(praw)
                     print("[MR-EXISTING]", [(p.get("slug"), p.get("id"), p.get("status")) for p in projs])
                     for p in projs:
+                        mod_msg = p.get("moderator_message") or {}
+                        if p.get("status") in ("rejected", "withheld", "archived") or mod_msg:
+                            print(f"[MR-DETAIL] {p.get('slug')} ({p.get('id')}) status={p.get('status')} msg={json.dumps(mod_msg)}")
                         if p.get("slug", "").lower() in ("apexdrive", "apex-drive") or "apexdrive" in p.get("title", "").lower():
                             mr_id = p["id"]
-                            break
         if not mr_id:
             for slug_try in ("apexdrive", "apex-drive", "apexdrive-vehicles"):
                 pdata = {
@@ -146,7 +148,7 @@ def main():
                     "license_id": "MIT",
                     "project_type": "mod",
                     "initial_versions": [],
-                    "is_draft": False,
+                    "is_draft": True,
                 }
                 files = [("icon", "icon.png", icon_bytes, "image/png")] if icon_bytes else []
                 body, ct = enc([("data", json.dumps(pdata))], files)
