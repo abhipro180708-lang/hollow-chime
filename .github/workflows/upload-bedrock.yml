@@ -1,0 +1,89 @@
+name: Upload Bedrock .mcpack to CurseForge
+
+on:
+  workflow_dispatch:
+    inputs:
+      curseforge_id:
+        description: "CurseForge Bedrock numeric project ID"
+        required: true
+      pack_path:
+        description: "Path to .mcpack file in repo"
+        required: true
+        default: "bedrock/apexray/ApexRay-Bedrock-1.0.0.mcpack"
+      display_name:
+        description: "Display name on CurseForge"
+        required: true
+        default: "ApexRay Bedrock 1.0.0 (.mcpack)"
+      changelog:
+        description: "Short changelog"
+        required: false
+        default: "Initial Bedrock release (.mcpack). 100% original textures, 2 subpack modes, 20 glowing ores."
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload .mcpack to CurseForge Bedrock
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CF_ID: ${{ inputs.curseforge_id }}
+          PACK_PATH: ${{ inputs.pack_path }}
+          DISPLAY_NAME: ${{ inputs.display_name }}
+          CHANGELOG: ${{ inputs.changelog }}
+        run: |
+          python3 - <<'PY'
+          import json, mimetypes, os, urllib.request, uuid
+          cf_token = os.environ["CURSEFORGE_TOKEN"].strip()
+          cf_id = os.environ["CF_ID"].strip()
+          pack_path = os.environ["PACK_PATH"].strip()
+          display = os.environ["DISPLAY_NAME"].strip()
+          changelog = os.environ["CHANGELOG"].strip()
+          ua = "apex-abhi/bedrock-uploader/1.0 (github-actions)"
+          cf_h = {"X-Api-Token": cf_token, "User-Agent": ua}
+          def enc(fields, files):
+              b = f"----BR{uuid.uuid4().hex}"
+              out = bytearray()
+              for k, v in fields:
+                  out.extend(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode())
+              for k, fn, data, ct in files:
+                  ct = ct or mimetypes.guess_type(fn)[0] or "application/octet-stream"
+                  out.extend(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"{fn}\"\r\nContent-Type: {ct}\r\n\r\n".encode())
+                  out.extend(data)
+                  out.extend(b"\r\n")
+              out.extend(f"--{b}--\r\n".encode())
+              return bytes(out), f"multipart/form-data; boundary={b}"
+          def req(url, method="GET", headers=None, data=None):
+              with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or cf_h, method=method), timeout=90) as r:
+                  return json.loads(r.read().decode())
+          allv = req("https://minecraft.curseforge.com/api/game/versions")
+          # Print available Bedrock version names for transparency & pick top recent stable 1.20/1.21/26.x tags
+          bedrock_vers = [e for e in allv if str(e.get("name", "")).startswith(("1.20", "1.21", "26.")) and "snapshot" not in str(e.get("name", "")).lower()]
+          print("Sample version IDs:", [(e["name"], e["id"]) for e in bedrock_vers[:15]])
+          # Upload with empty/minimal fallback check on project's own allowed game versions
+          # First try latest Bedrock version names from CurseForge API (1.21.x / 26.x)
+          chosen = [e["id"] for e in allv if e.get("name") in ("1.21.100", "1.21.90", "1.21.80", "1.21.50", "1.21.0", "1.20.0", "26.0", "26.10", "26.20", "26.30", "26.40", "26.50", "26.60", "26.70")]
+          if not chosen:
+              chosen = [e["id"] for e in bedrock_vers[-5:]]
+          meta = {
+              "changelog": changelog,
+              "changelogType": "markdown",
+              "displayName": display,
+              "gameVersions": sorted(set(chosen)),
+              "releaseType": "release",
+          }
+          jb = open(pack_path, "rb").read()
+          body, ct = enc([("metadata", json.dumps(meta))], [("file", os.path.basename(pack_path), jb, "application/zip")])
+          try:
+              rr = req(f"https://minecraft.curseforge.com/api/projects/{cf_id}/upload-file", method="POST",
+                       headers={"X-Api-Token": cf_token, "Content-Type": ct, "User-Agent": ua}, data=body)
+              print(f"[CF-BEDROCK] {display} -> File ID: {rr.get('id')}")
+          except Exception as exc:
+              print("Upload error:", exc)
+              if hasattr(exc, "read"):
+                  print(exc.read().decode("utf-8", errors="replace"))
+              raise
+          PY
