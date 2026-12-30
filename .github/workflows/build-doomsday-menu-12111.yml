@@ -1,0 +1,39 @@
+name: Build Doomsday Menu 1.21.11
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-12111:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Doomsday Menu 1.21.11
+        working-directory: doomsday-menu-121x
+        run: |
+          sed -i 's/ResourceLocation/Identifier/g' src/main/java/dev/doomsdaymenu/client/DoomsdayAudio.java src/main/java/dev/doomsdaymenu/mixin/MixinTitleScreen.java
+          cat > gradle.properties <<EOF
+          org.gradle.jvmargs=-Xmx2G
+          org.gradle.parallel=true
+          mc_version=1.21.11
+          loader_version=0.18.2
+          fapi_version=0.141.7+1.21.11
+          mc_dep==1.21.11
+          mod_version=1.0.0
+          maven_group=dev.doomsdaymenu
+          archives_base_name=doomsdaymenu
+          EOF
+          gradle --no-daemon build
+          ls -lh build/libs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doomsday-menu-1.21.11
+          path: doomsday-menu-121x/build/libs/doomsdaymenu-*.jar
