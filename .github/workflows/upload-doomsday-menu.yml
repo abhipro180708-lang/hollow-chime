@@ -46,36 +46,45 @@ jobs:
               out.extend(f"--{b}--\r\n".encode())
               return bytes(out), f"multipart/form-data; boundary={b}"
 
-          vtypes = {vt["name"]: vt["id"] for vt in req(f"{base}/api/game/version-types")}
+          version_types = req(f"{base}/api/game/version-types")
           allv = req(f"{base}/api/game/versions")
 
-          def find_id(vname, allowed_types=None):
+          mc_types = {t["id"] for t in version_types if str(t.get("slug", "")).startswith("minecraft")}
+          loader_types = {t["id"] for t in version_types if t.get("slug") == "modloader"}
+          java_types = {t["id"] for t in version_types if t.get("slug") == "java"}
+          env_types = {t["id"] for t in version_types if t.get("slug") == "environment"}
+
+          def find_id(vname, allowed_types):
               for e in allv:
-                  if e["name"] == vname and (allowed_types is None or e["gameVersionTypeID"] in allowed_types):
+                  if e.get("name") == vname and e.get("gameVersionTypeID") in allowed_types:
                       return e["id"]
               return None
 
-          mc_types = {vid for k, vid in vtypes.items() if k.startswith("Minecraft ")}
-          fabric_id = find_id("Fabric")
-          client_id = find_id("Client")
-          print("Loader/env IDs:", {"Fabric": fabric_id, "Client": client_id})
+          fabric_id = find_id("Fabric", loader_types)
+          client_id = find_id("Client", env_types)
+          j25_id = find_id("Java 25", java_types)
+          j21_id = find_id("Java 21", java_types)
+          print("Meta IDs:", {"Fabric": fabric_id, "Client": client_id, "Java25": j25_id, "Java21": j21_id})
+          print("MC type IDs:", sorted(mc_types))
 
           plan = [
-              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc26.4.1.jar", "Doomsday Menu 1.0.0 (MC 26.4-26.4.1 Fabric)", ["26.4", "26.4.1"]),
-              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc26.3.jar",   "Doomsday Menu 1.0.0 (MC 26.3 Fabric)",       ["26.3"]),
-              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc26.2.jar",   "Doomsday Menu 1.0.0 (MC 26.2 Fabric)",       ["26.2"]),
-              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc26.1.2.jar", "Doomsday Menu 1.0.0 (MC 26.1-26.1.2 Fabric)", ["26.1", "26.1.1", "26.1.2"]),
-              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc1.21.11.jar","Doomsday Menu 1.0.0 (MC 1.21.11 Fabric)",    ["1.21.11"]),
-              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc1.21.10.jar","Doomsday Menu 1.0.0 (MC 1.21.10 Fabric)",    ["1.21.10"]),
-              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc1.21.9.jar", "Doomsday Menu 1.0.0 (MC 1.21.9 Fabric)",     ["1.21.9"]),
-              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc1.21.8.jar", "Doomsday Menu 1.0.0 (MC 1.21.8 Fabric)",     ["1.21.8"]),
+              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc26.4.1.jar", "Doomsday Menu 1.0.0 (MC 26.4-26.4.1 Fabric)", ["26.4", "26.4.1"], j25_id),
+              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc26.3.jar",   "Doomsday Menu 1.0.0 (MC 26.3 Fabric)",       ["26.3"],           j25_id),
+              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc26.2.jar",   "Doomsday Menu 1.0.0 (MC 26.2 Fabric)",       ["26.2"],           j25_id),
+              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc26.1.2.jar", "Doomsday Menu 1.0.0 (MC 26.1-26.1.2 Fabric)", ["26.1", "26.1.1", "26.1.2"], j25_id),
+              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc1.21.11.jar","Doomsday Menu 1.0.0 (MC 1.21.11 Fabric)",    ["1.21.11"],        j21_id),
+              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc1.21.10.jar","Doomsday Menu 1.0.0 (MC 1.21.10 Fabric)",    ["1.21.10"],        j21_id),
+              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc1.21.9.jar", "Doomsday Menu 1.0.0 (MC 1.21.9 Fabric)",     ["1.21.9"],         j21_id),
+              ("doomsday-menu-dist/doomsdaymenu-1.0.0+mc1.21.8.jar", "Doomsday Menu 1.0.0 (MC 1.21.8 Fabric)",     ["1.21.8"],         j21_id),
           ]
 
-          for path, display, mc_names in plan:
+          for path, display, mc_names, jid in plan:
               if not os.path.exists(path):
                   print(f"[SKIP MISSING] {path}")
                   continue
-              gids = [i for i in ([fabric_id, client_id] + [find_id(m, mc_types) for m in mc_names]) if i is not None]
+              mc_ids = [find_id(m, mc_types) for m in mc_names]
+              assert all(i is not None for i in mc_ids), f"Missing MC version ID for {mc_names}: {mc_ids}"
+              gids = [i for i in ([fabric_id, client_id, jid] + mc_ids) if i is not None]
               meta = {
                   "changelog": "Initial release of Doomsday Menu v1.0.0. Original copyright-safe dark-emerald multiverse Title Screen overhaul with animated embers, custom metallic logo, sleek glass buttons, looping ambient synth drone, and one-click Theme/Audio toggles.",
                   "changelogType": "markdown",
