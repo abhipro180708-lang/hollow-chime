@@ -204,10 +204,15 @@ public abstract class MixinTitleScreen extends Screen {
     private void dmExtractRenderState(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (!DoomsdayState.isThemeEnabled()) return;
         dmDrawDoomsdayScene(g);
-        for (GuiEventListener child : this.children()) {
-            if (child instanceof Renderable r) {
-                r.extractRenderState(g);
+        DoomsdayState.setRenderingTitleScreen(true);
+        try {
+            for (GuiEventListener child : this.children()) {
+                if (child instanceof Renderable r) {
+                    r.extractRenderState(g);
+                }
             }
+        } finally {
+            DoomsdayState.setRenderingTitleScreen(false);
         }
         ci.cancel();
     }

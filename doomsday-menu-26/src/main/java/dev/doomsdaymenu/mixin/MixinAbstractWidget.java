@@ -32,9 +32,8 @@ public abstract class MixinAbstractWidget {
             cancellable = true
     )
     private void dmStyleTitleButton(GuiGraphicsExtractor g, CallbackInfo ci) {
-        if (!DoomsdayState.isThemeEnabled()) return;
+        if (!DoomsdayState.isThemeEnabled() || !DoomsdayState.isRenderingTitleScreen()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (!(mc.screen instanceof TitleScreen)) return;
         if (!this.visible) {
             ci.cancel();
             return;

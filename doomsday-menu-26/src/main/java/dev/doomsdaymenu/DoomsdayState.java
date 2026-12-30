@@ -13,6 +13,15 @@ import java.util.Random;
 public final class DoomsdayState {
     private static boolean themeEnabled = true;
     private static boolean audioEnabled = true;
+    private static boolean renderingTitleScreen = false;
+
+    public static boolean isRenderingTitleScreen() {
+        return renderingTitleScreen;
+    }
+
+    public static void setRenderingTitleScreen(boolean value) {
+        renderingTitleScreen = value;
+    }
 
     private static final String[] SPLASHES = {
             "THE EMERALD REIGN BEGINS",
