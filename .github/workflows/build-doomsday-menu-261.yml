@@ -1,0 +1,54 @@
+name: Build Doomsday Menu 26.1.2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Doomsday Menu (MC 26.1.2)
+        working-directory: doomsday-menu-261
+        run: |
+          gradle --no-daemon build
+          ls -lh build/libs/
+      - name: Audit JAR contents
+        working-directory: doomsday-menu-261
+        run: |
+          JAR=$(ls build/libs/doomsdaymenu-*.jar | grep -v sources | head -n 1)
+          echo "JAR=$JAR"
+          python3 - "$JAR" <<'PY'
+          import json, struct, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              bad = z.testzip()
+              assert not bad, f"Corrupt zip entry: {bad}"
+              for n in z.namelist():
+                  if n.endswith(".json"):
+                      json.loads(z.read(n).decode("utf-8"))
+              req = [
+                  "fabric.mod.json",
+                  "doomsdaymenu.client.mixins.json",
+                  "assets/doomsdaymenu/icon.png",
+                  "assets/doomsdaymenu/textures/gui/doomsday_bg.png",
+                  "assets/doomsdaymenu/textures/gui/doomsday_logo.png",
+                  "assets/doomsdaymenu/sounds/doomsday_theme.ogg",
+                  "assets/doomsdaymenu/sounds.json",
+              ]
+              for r in req:
+                  assert r in z.namelist(), f"Missing {r}"
+              majors = sorted({struct.unpack(">H", z.read(n)[6:8])[0] for n in z.namelist() if n.endswith(".class")})
+              print("AUDIT OK!", len(z.namelist()), "entries, class majors:", majors)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doomsdaymenu-1.0.0-mc26.1.2
+          path: doomsday-menu-261/build/libs/doomsdaymenu-*.jar
