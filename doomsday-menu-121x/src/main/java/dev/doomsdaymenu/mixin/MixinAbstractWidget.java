@@ -47,7 +47,10 @@ public abstract class MixinAbstractWidget {
         int fill = !this.active ? 0x990A100F : (hover ? 0xD8123624 : 0xC4081210);
         int border = !this.active ? 0x99264638 : (hover ? 0xFF64FFAD : 0xC82EBC6E);
         g.fill(x, y, x + w, y + h, fill);
-        g.renderOutline(x, y, w, h, border);
+        g.fill(x, y, x + w, y + 1, border);
+        g.fill(x, y + h - 1, x + w, y + h, border);
+        g.fill(x, y, x + 1, y + h, border);
+        g.fill(x + w - 1, y, x + w, y + h, border);
 
         if (hover && w >= 40) {
             g.fill(x + 2, y + 3, x + 5, y + h - 3, 0xFF72FFB4);
