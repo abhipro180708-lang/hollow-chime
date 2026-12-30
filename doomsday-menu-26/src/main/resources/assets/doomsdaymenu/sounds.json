@@ -1,0 +1,10 @@
+{
+  "doomsday_theme": {
+    "sounds": [
+      {
+        "name": "doomsdaymenu:doomsday_theme",
+        "stream": true
+      }
+    ]
+  }
+}

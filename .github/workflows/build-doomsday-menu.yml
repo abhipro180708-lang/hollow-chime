@@ -1,0 +1,53 @@
+name: Build Doomsday Menu 26.4.1
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Doomsday Menu (MC 26.4.1)
+        working-directory: doomsday-menu-26
+        run: |
+          gradle --no-daemon build
+          ls -lh build/libs/
+      - name: Audit JAR contents
+        working-directory: doomsday-menu-26
+        run: |
+          JAR=$(ls build/libs/doomsdaymenu-*.jar | grep -v sources | head -n 1)
+          echo "JAR=$JAR"
+          python3 - "$JAR" <<'PY'
+          import json, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              bad = z.testzip()
+              assert not bad, f"Corrupt zip entry: {bad}"
+              for n in z.namelist():
+                  if n.endswith(".json"):
+                      json.loads(z.read(n).decode("utf-8"))
+              req = [
+                  "fabric.mod.json",
+                  "doomsdaymenu.client.mixins.json",
+                  "assets/doomsdaymenu/icon.png",
+                  "assets/doomsdaymenu/textures/gui/doomsday_bg.png",
+                  "assets/doomsdaymenu/textures/gui/doomsday_logo.png",
+                  "assets/doomsdaymenu/sounds/doomsday_theme.ogg",
+                  "assets/doomsdaymenu/sounds.json",
+              ]
+              for r in req:
+                  assert r in z.namelist(), f"Missing {r}"
+              print("AUDIT OK!", len(z.namelist()), "entries")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doomsdaymenu-1.0.0-mc26.4.1
+          path: doomsday-menu-26/build/libs/doomsdaymenu-*.jar
