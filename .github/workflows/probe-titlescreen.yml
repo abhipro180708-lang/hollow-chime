@@ -28,7 +28,10 @@ jobs:
           MC=$(grep "^mc_version=" gradle.properties | cut -d= -f2)
           echo "=== MC $MC in $DIR ==="
           gradle --no-daemon compileJava > /dev/null 2>&1 || true
-          MCJAR=$(find ~/.gradle /home/runner/.gradle -name "minecraft-*${MC}*.jar" -o -name "minecraft-merged-*.jar" 2>/dev/null | head -n 1)
+          MCJAR=$(find ~/.gradle /home/runner/.gradle -name "minecraft-*${MC}*.jar" ! -name "*sources*" ! -name "*yarn*" 2>/dev/null | head -n 1)
+          if [ -z "$MCJAR" ]; then
+            MCJAR=$(find .gradle -name "minecraft-*${MC}*.jar" ! -name "*sources*" 2>/dev/null | head -n 1)
+          fi
           echo "MCJAR=$MCJAR"
           [ -n "$MCJAR" ] || exit 1
           echo "--- TitleScreen ---"
