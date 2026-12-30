@@ -1,4 +1,4 @@
-name: Probe TitleScreen API 26.x
+name: Probe GuiBlit 26.x
 
 on:
   workflow_dispatch:
@@ -16,36 +16,27 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Inspect TitleScreen and GuiGraphics
+      - name: Inspect exact draw/blit signatures
         run: |
-          if [ "${{ matrix.mc }}" = "26.4.1" ]; then
-            DIR=apexray-264
-          else
-            DIR=hollow-chime-26
-            [ -d "$DIR" ] || DIR=apexdrive-26
-          fi
+          DIR=apexray-264
+          [ "${{ matrix.mc }}" = "26.1.2" ] && DIR=apexdrive-26
           cd "$DIR"
           MC=$(grep "^mc_version=" gradle.properties | cut -d= -f2)
-          echo "=== MC $MC in $DIR ==="
           gradle --no-daemon compileJava > /dev/null 2>&1 || true
-          MCJAR=$(find ~/.gradle /home/runner/.gradle -name "minecraft-*${MC}*.jar" ! -name "*sources*" ! -name "*yarn*" 2>/dev/null | head -n 1)
-          if [ -z "$MCJAR" ]; then
-            MCJAR=$(find .gradle -name "minecraft-*${MC}*.jar" ! -name "*sources*" 2>/dev/null | head -n 1)
-          fi
-          echo "MCJAR=$MCJAR"
-          [ -n "$MCJAR" ] || exit 1
-          echo "--- TitleScreen ---"
-          javap -p -cp "$MCJAR" net.minecraft.client.gui.screens.TitleScreen | grep -E "render|init|logo|splash|panor|fade|background" || true
-          echo "--- Screen ---"
-          javap -p -cp "$MCJAR" net.minecraft.client.gui.screens.Screen | grep -E "render|init|addRenderable" || true
-          echo "--- AbstractWidget ---"
-          javap -p -cp "$MCJAR" net.minecraft.client.gui.components.AbstractWidget | grep -E "render|setPosition|setX|setY|setWidth|getMessage|isHovered" | head -n 25 || true
-          echo "--- GuiGraphics / Extractor ---"
-          javap -p -cp "$MCJAR" net.minecraft.client.gui.GuiGraphics 2>/dev/null | grep -E "blit|fill|drawString|drawCenteredString|renderOutline" | head -n 30 || true
-          javap -p -cp "$MCJAR" net.minecraft.client.gui.GuiGraphicsExtractor 2>/dev/null | grep -E "blit|fill|text|centeredText|outline" | head -n 30 || true
-          echo "--- RenderPipelines ---"
-          javap -p -cp "$MCJAR" net.minecraft.client.renderer.RenderPipelines 2>/dev/null | grep -i gui | head -n 15 || true
-          echo "--- SimpleSoundInstance ---"
-          javap -p -cp "$MCJAR" net.minecraft.client.resources.sounds.SimpleSoundInstance | head -n 20 || true
-          echo "--- SoundEvent ---"
-          javap -p -cp "$MCJAR" net.minecraft.sounds.SoundEvent | head -n 15 || true
+          MCJAR=$(find ~/.gradle /home/runner/.gradle -name "minecraft-merged-deobf-${MC}.jar" 2>/dev/null | head -n 1)
+          echo "=== $MC ==="
+          echo "--- TitleScreen ALL methods ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.screens.TitleScreen
+          echo "--- AbstractWidget extract/render ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.components.AbstractWidget | grep -iE "extract|render|hover|active"
+          echo "--- GuiGraphicsExtractor blit ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.GuiGraphicsExtractor | grep -iE "blit|pose"
+          echo "--- GuiPipelines / RenderPipelines ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.GuiPipelines 2>/dev/null | head -n 25 || true
+          javap -p -cp "$MCJAR" net.minecraft.client.renderer.RenderPipelines 2>/dev/null | grep -i gui | head -n 20 || true
+          echo "--- Screen.extract ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.screens.Screen | grep -iE "extract|render|child|widget|width|height" | head -n 25
+          echo "--- Button.builder ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.components.Button | head -n 20
+          echo "--- DynamicTexture ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.renderer.texture.DynamicTexture | head -n 15
