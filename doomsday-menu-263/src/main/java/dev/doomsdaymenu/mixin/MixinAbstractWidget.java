@@ -27,11 +27,11 @@ public abstract class MixinAbstractWidget {
             method = "extractRenderState",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/components/AbstractWidget;extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"
+                    target = "Lnet/minecraft/client/gui/components/AbstractWidget;extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"
             ),
             cancellable = true
     )
-    private void dmStyleTitleButton(GuiGraphicsExtractor g, CallbackInfo ci) {
+    private void dmStyleTitleButton(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         if (!DoomsdayState.isThemeEnabled() || !DoomsdayState.isRenderingTitleScreen()) return;
         Minecraft mc = Minecraft.getInstance();
         if (!this.visible) {

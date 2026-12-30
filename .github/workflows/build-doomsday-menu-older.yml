@@ -1,0 +1,73 @@
+name: Build Doomsday Menu 26.3 & 1.21.8-1.21.11
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-263:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Doomsday Menu 26.3
+        working-directory: doomsday-menu-263
+        run: |
+          gradle --no-daemon build
+          ls -lh build/libs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doomsday-menu-263
+          path: doomsday-menu-263/build/libs/doomsdaymenu-*.jar
+
+  build-121x:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mc: "1.21.8"
+            fapi: "0.136.1+1.21.8"
+            loader: "0.17.2"
+          - mc: "1.21.9"
+            fapi: "0.134.1+1.21.9"
+            loader: "0.17.2"
+          - mc: "1.21.10"
+            fapi: "0.138.4+1.21.10"
+            loader: "0.17.2"
+          - mc: "1.21.11"
+            fapi: "0.141.7+1.21.11"
+            loader: "0.18.2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Doomsday Menu ${{ matrix.mc }}
+        working-directory: doomsday-menu-121x
+        run: |
+          cat > gradle.properties <<EOF
+          org.gradle.jvmargs=-Xmx2G
+          org.gradle.parallel=true
+          mc_version=${{ matrix.mc }}
+          loader_version=${{ matrix.loader }}
+          fapi_version=${{ matrix.fapi }}
+          mc_dep==${{ matrix.mc }}
+          mod_version=1.0.0
+          maven_group=dev.doomsdaymenu
+          archives_base_name=doomsdaymenu
+          EOF
+          gradle --no-daemon build
+          ls -lh build/libs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doomsday-menu-${{ matrix.mc }}
+          path: doomsday-menu-121x/build/libs/doomsdaymenu-*.jar

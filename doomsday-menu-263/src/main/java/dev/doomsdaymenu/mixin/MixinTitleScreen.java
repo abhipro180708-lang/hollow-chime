@@ -194,21 +194,21 @@ public abstract class MixinTitleScreen extends Screen {
     }
 
     @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
-    private void dmExtractBackground(GuiGraphicsExtractor g, CallbackInfo ci) {
+    private void dmExtractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         if (!DoomsdayState.isThemeEnabled()) return;
-        dmDrawDoomsdayScene(g);
+        dmDrawDoomsdayScene(g, mouseX, mouseY);
         ci.cancel();
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    private void dmExtractRenderState(GuiGraphicsExtractor g, CallbackInfo ci) {
+    private void dmExtractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         if (!DoomsdayState.isThemeEnabled()) return;
-        dmDrawDoomsdayScene(g);
+        dmDrawDoomsdayScene(g, mouseX, mouseY);
         DoomsdayState.setRenderingTitleScreen(true);
         try {
             for (GuiEventListener child : this.children()) {
                 if (child instanceof Renderable r) {
-                    r.extractRenderState(g);
+                    r.extractRenderState(g, mouseX, mouseY, partialTick);
                 }
             }
         } finally {
@@ -218,14 +218,14 @@ public abstract class MixinTitleScreen extends Screen {
     }
 
     @Unique
-    private void dmDrawDoomsdayScene(GuiGraphicsExtractor g) {
+    private void dmDrawDoomsdayScene(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         dmEnsureEmbers();
         double time = System.nanoTime() * 1.0e-9;
 
-        // 1. Cover-crop 16:9 widescreen hero art with gentle breathing zoom
+        // 1. Cover-crop 16:9 widescreen hero art with gentle breathing zoom + subtle mouse parallax
         float imgAspect = 1920.0f / 1080.0f;
         float scrAspect = (float) this.width / Math.max(1.0f, this.height);
-        float zoom = 1.02f + 0.015f * (float) Math.sin(time * 0.35);
+        float zoom = 1.03f + 0.015f * (float) Math.sin(time * 0.35);
 
         float uSpan, vSpan;
         if (scrAspect > imgAspect) {
@@ -235,9 +235,10 @@ public abstract class MixinTitleScreen extends Screen {
             uSpan = (scrAspect / imgAspect) / zoom;
             vSpan = 1.0f / zoom;
         }
-        // Keep focus slightly left so the armored knight hood + emerald eye always stays framed!
-        float u0 = Math.max(0.0f, Math.min(1.0f - uSpan, (1.0f - uSpan) * 0.28f));
-        float v0 = Math.max(0.0f, (1.0f - vSpan) * 0.5f);
+        float mx = ((float) mouseX / Math.max(1.0f, this.width)) - 0.5f;
+        float my = ((float) mouseY / Math.max(1.0f, this.height)) - 0.5f;
+        float u0 = Math.max(0.0f, Math.min(1.0f - uSpan, (1.0f - uSpan) * 0.28f + mx * 0.014f));
+        float v0 = Math.max(0.0f, Math.min(1.0f - vSpan, (1.0f - vSpan) * 0.5f + my * 0.012f));
 
         g.blit(BG_TEX, 0, 0, this.width, this.height, u0, u0 + uSpan, v0, v0 + vSpan);
 
