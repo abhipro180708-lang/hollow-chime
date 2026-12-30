@@ -1,0 +1,48 @@
+name: Probe TitleScreen API 26.x
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        mc: ["26.1.2", "26.4.1"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Inspect TitleScreen and GuiGraphics
+        run: |
+          if [ "${{ matrix.mc }}" = "26.4.1" ]; then
+            DIR=apexray-264
+          else
+            DIR=hollow-chime-26
+            [ -d "$DIR" ] || DIR=apexdrive-26
+          fi
+          cd "$DIR"
+          MC=$(grep "^mc_version=" gradle.properties | cut -d= -f2)
+          echo "=== MC $MC in $DIR ==="
+          gradle --no-daemon compileJava > /dev/null 2>&1 || true
+          MCJAR=$(find ~/.gradle /home/runner/.gradle -name "minecraft-*${MC}*.jar" -o -name "minecraft-merged-*.jar" 2>/dev/null | head -n 1)
+          echo "MCJAR=$MCJAR"
+          [ -n "$MCJAR" ] || exit 1
+          echo "--- TitleScreen ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.screens.TitleScreen | grep -E "render|init|logo|splash|panor|fade|background" || true
+          echo "--- Screen ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.screens.Screen | grep -E "render|init|addRenderable" || true
+          echo "--- AbstractWidget ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.components.AbstractWidget | grep -E "render|setPosition|setX|setY|setWidth|getMessage|isHovered" | head -n 25 || true
+          echo "--- GuiGraphics / Extractor ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.GuiGraphics 2>/dev/null | grep -E "blit|fill|drawString|drawCenteredString|renderOutline" | head -n 30 || true
+          javap -p -cp "$MCJAR" net.minecraft.client.gui.GuiGraphicsExtractor 2>/dev/null | grep -E "blit|fill|text|centeredText|outline" | head -n 30 || true
+          echo "--- RenderPipelines ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.renderer.RenderPipelines 2>/dev/null | grep -i gui | head -n 15 || true
+          echo "--- SimpleSoundInstance ---"
+          javap -p -cp "$MCJAR" net.minecraft.client.resources.sounds.SimpleSoundInstance | head -n 20 || true
+          echo "--- SoundEvent ---"
+          javap -p -cp "$MCJAR" net.minecraft.sounds.SoundEvent | head -n 15 || true
