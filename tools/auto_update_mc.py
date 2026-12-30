@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
 Checks Fabric Meta + Fabric API daily for any NEW stable Minecraft version (26.x+).
-Covers ALL 6 mods on CurseForge (with zero duplicate uploads via tools/auto_update_state.json):
-  - Echo Compass (CF 1910956 / MR UBgFWSJf)
-  - Hollow Chime (CF 1910865 / MR MvIW1YQJ)
-  - ApexRay      (CF 1772796 / MR vtpTea8P)
-  - ApexESP      (CF 1776169 / MR HliSB1dr)
-  - ApexOreEsp   (CF 1781501 / MR RuD6IGbK)
-  - ApexDrive    (CF 1915202 / MR IJqa3VAi draft)
+Covers ALL 7 mods on CurseForge (with zero duplicate uploads via tools/auto_update_state.json):
+  - Echo Compass  (CF 1910956 / MR UBgFWSJf)
+  - Hollow Chime  (CF 1910865 / MR MvIW1YQJ)
+  - ApexRay       (CF 1772796 / MR vtpTea8P)
+  - ApexESP       (CF 1776169 / MR HliSB1dr)
+  - ApexOreEsp    (CF 1781501 / MR RuD6IGbK)
+  - ApexDrive     (CF 1915202 / MR IJqa3VAi draft)
+  - Doomsday Menu (CF 1919466 / CurseForge only)
 
 Modrinth uploads/disclosures are intentionally SKIPPED when skip_modrinth=True so rejected/draft
 projects are never resubmitted automatically (protecting the user's Modrinth account).
@@ -86,6 +87,16 @@ MODS = [
         "modrinth_id": "IJqa3VAi",
         "curseforge_id": "1915202",
         "cf_env": ("Client", "Server"),
+        "skip_modrinth": True,
+    },
+    {
+        "title": "Doomsday Menu",
+        "dir": "doomsday-menu-26",
+        "base_version": "1.0.0",
+        "state_key": "1919466",
+        "modrinth_id": "",
+        "curseforge_id": "1919466",
+        "cf_env": ("Client",),
         "skip_modrinth": True,
     },
 ]
