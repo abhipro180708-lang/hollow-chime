@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Render a polished 1080x1920 (9:16) YouTube Short for ApexDrive (39.9s)
-combining the user's real gameplay clip + untouched natural 1.0x Hinglish voiceover
+"""Render a polished 1080x1920 (9:16) YouTube Short for ApexDrive (32.2s)
+combining the user's real gameplay clip + snappy pitch-safe 1.24x Hinglish voiceover
 + subtle original ApexDrive SFX + bold viral captions + branded end-card.
 """
 import subprocess
@@ -21,8 +21,13 @@ OUT_MP4 = OUT_DIR / "ApexDrive-Short-1080x1920.mp4"
 FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 
-# Exact clip timeline (sums to 39.90s matching untouched real voiceover!)
-SEGMENTS = [
+# Snappy pitch-safe Shorts tempo (39.90 / 1.24 = 32.18s)
+SPEED = 1.24
+TOTAL_DUR = round(39.90 / SPEED, 2)
+OUTRO_START = round(35.00 / SPEED, 2)
+
+# Base timeline mapped to 1.0x voiceover, scaled by 1/SPEED automatically!
+BASE_SEGMENTS = [
     ("hook",    10.60, 4.60, False),  # Spider -> Arachno Mech-Walker transform
     ("rover",   22.00, 3.70, False),  # Apex Saddle -> Pocket Rover
     ("tank",    25.70, 6.20, False),  # Ironhorn Siege Tank -> Skyfeather Biplane
@@ -33,19 +38,36 @@ SEGMENTS = [
     ("outro",   55.00, 4.90, True),   # Blurred hero parking + End-Card
 ]
 
+BASE_CUES = [
+    (0.05,  4.50,  r"MINECRAFT KE MOBS AB\N{\c&H003CE6FF&}ARMED VEHICLES!{\c&H00FFFFFF&}"),
+    (4.55,  8.15,  r"{\c&H0052FFA0&}APEX SADDLE{\c&H00FFFFFF&} SE\NRIGHT-CLICK KARO"),
+    (8.25,  11.30, r"HAR MOB → {\c&H003CE6FF&}CUSTOM VEHICLE!{\c&H00FFFFFF&}"),
+    (11.35, 14.55, r"TANK • {\c&H00FFD24A&}BIPLANE • ROVER!{\c&H00FFFFFF&}"),
+    (14.70, 19.00, r"{\c&H003CE6FF&}V / RIGHT-CLICK{\c&H00FFFFFF&} SE\NMISSILES & ROCKETS FIRE!"),
+    (19.05, 22.75, r"BLOCKS {\c&H0052FFA0&}BILKUL BREAK{\c&H00FFFFFF&}\NNAHI HOTE!"),
+    (23.15, 26.35, r"SPIDER → {\c&H004A55FF&}6-LEGGED\NMECH-WALKER!{\c&H00FFFFFF&}"),
+    (26.70, 29.40, r"CHICKEN → {\c&H00FFD24A&}FLYING BIPLANE!{\c&H00FFFFFF&}"),
+    (29.45, 31.95, r"{\c&H00FFFF55&}G DABAO → NITRO BOOST!{\c&H00FFFFFF&}"),
+    (32.10, 34.75, r"TOTAL {\c&H003CE6FF&}13 MOB-SHAPED{\c&H00FFFFFF&}\NVEHICLES!"),
+]
+
+
+def fmt_ass_time(sec):
+    h = int(sec // 3600)
+    m = int((sec % 3600) // 60)
+    s = sec % 60
+    return f"{h}:{m:02d}:{s:05.2f}"
+
 
 def make_badge():
     W, H = 1080, 1920
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    # Sleek top pill badge (stays well clear of YouTube top bar)
     d.rounded_rectangle([250, 96, 830, 166], radius=35, fill=(10, 14, 22, 198), outline=(255, 138, 42, 235), width=3)
     icon = Image.open(ICON_PATH).convert("RGBA").resize((48, 48), Image.LANCZOS)
     im.paste(icon, (268, 107), icon)
-    f = ImageFont.truetype(FONT_BOLD, 30)
-    d.text((330, 113), "APEXDRIVE", font=f, fill=(255, 245, 232, 255))
-    f2 = ImageFont.truetype(FONT_MONO, 22)
-    d.text((536, 118), "•  MC 26.1–26.4.1", font=f2, fill=(110, 235, 255, 255))
+    d.text((330, 113), "APEXDRIVE", font=ImageFont.truetype(FONT_BOLD, 30), fill=(255, 245, 232, 255))
+    d.text((536, 118), "•  MC 26.1–26.4.1", font=ImageFont.truetype(FONT_MONO, 22), fill=(110, 235, 255, 255))
     out = WORK / "badge.png"
     im.save(out)
     return out
@@ -54,9 +76,6 @@ def make_badge():
 def make_endcard():
     W, H = 1080, 1920
     im = Image.new("RGBA", (W, H), (6, 9, 16, 196))
-    d = ImageDraw.Draw(im)
-
-    # Soft orange/cyan ambient glow behind card
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
     gd.ellipse([180, 460, 900, 1180], fill=(255, 118, 32, 68))
@@ -65,10 +84,7 @@ def make_endcard():
     im = Image.alpha_composite(im, glow)
     d = ImageDraw.Draw(im)
 
-    # Central rounded glass card
     d.rounded_rectangle([96, 480, 984, 1440], radius=36, fill=(14, 19, 30, 232), outline=(255, 138, 42, 240), width=4)
-
-    # Real ApexDrive icon
     icon = Image.open(ICON_PATH).convert("RGBA").resize((240, 240), Image.LANCZOS)
     mask = Image.new("L", (240, 240), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, 239, 239], radius=36, fill=255)
@@ -86,11 +102,8 @@ def make_endcard():
 
     centered("APEXDRIVE", 820, f_title, (255, 250, 240, 255))
     centered("13 Mob Vehicles • Weapons • Nitro", 942, f_sub, (255, 184, 86, 255))
-
-    # CTA pill button
     d.rounded_rectangle([176, 1060, 904, 1188], radius=24, fill=(235, 104, 24, 255), outline=(255, 224, 160, 255), width=4)
     centered("SEARCH ON CURSEFORGE", 1098, f_cta, (255, 255, 255, 255))
-
     centered("Fabric • MC 26.1 – 26.4.1", 1246, f_tag, (110, 235, 255, 255))
     centered("By Apex Abhi  •  Zero Block Griefing", 1310, f_tag, (195, 212, 226, 235))
 
@@ -100,7 +113,6 @@ def make_endcard():
 
 
 def make_captions_ass():
-    # Safe mobile Shorts bottom area (MarginV=350 clears YouTube UI overlay cleanly!)
     header = """[Script Info]
 Title: ApexDrive Short Captions
 ScriptType: v4.00+
@@ -116,23 +128,12 @@ Style: Main,DejaVu Sans,64,&H00FFFFFF,&H0000A5FF,&H00000000,&H80000000,-1,0,0,0,
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    # Exact phrase sync matching untouched natural 39.89s voiceover & on-screen vehicles
-    cues = [
-        ("0:00:00.05", "0:00:04.50", r"MINECRAFT KE MOBS AB\N{\c&H003CE6FF&}ARMED VEHICLES!{\c&H00FFFFFF&}"),
-        ("0:00:04.55", "0:00:08.15", r"{\c&H0052FFA0&}APEX SADDLE{\c&H00FFFFFF&} SE\NRIGHT-CLICK KARO"),
-        ("0:00:08.25", "0:00:11.30", r"HAR MOB → {\c&H003CE6FF&}CUSTOM VEHICLE!{\c&H00FFFFFF&}"),
-        ("0:00:11.35", "0:00:14.55", r"TANK • {\c&H00FFD24A&}BIPLANE • ROVER!{\c&H00FFFFFF&}"),
-        ("0:00:14.70", "0:00:19.00", r"{\c&H003CE6FF&}V / RIGHT-CLICK{\c&H00FFFFFF&} SE\NMISSILES & ROCKETS FIRE!"),
-        ("0:00:19.05", "0:00:22.75", r"BLOCKS {\c&H0052FFA0&}BILKUL BREAK{\c&H00FFFFFF&}\NNAHI HOTE!"),
-        ("0:00:23.15", "0:00:26.35", r"SPIDER → {\c&H004A55FF&}6-LEGGED\NMECH-WALKER!{\c&H00FFFFFF&}"),
-        ("0:00:26.70", "0:00:29.40", r"CHICKEN → {\c&H00FFD24A&}FLYING BIPLANE!{\c&H00FFFFFF&}"),
-        ("0:00:29.45", "0:00:31.95", r"{\c&H00FFFF55&}G DABAO → NITRO BOOST!{\c&H00FFFFFF&}"),
-        ("0:00:32.10", "0:00:34.75", r"TOTAL {\c&H003CE6FF&}13 MOB-SHAPED{\c&H00FFFFFF&}\NVEHICLES!"),
-    ]
     lines = [header.strip()]
-    for s, e, txt in cues:
-        lines.append(f"Dialogue: 0,{s},{e},Main,,0,0,0,,{{\\fad(80,80)}}{txt}")
-    out = WORK / "captions.ass"
+    for s, e, txt in BASE_CUES:
+        lines.append(
+            f"Dialogue: 0,{fmt_ass_time(s / SPEED)},{fmt_ass_time(e / SPEED)},Main,,0,0,0,,{{\\fad(60,60)}}{txt}"
+        )
+    out = WORK / "captions_fast.ass"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out
 
@@ -147,10 +148,10 @@ def main():
     endcard = make_endcard()
     captions = make_captions_ass()
 
-    # 1. Build concatenated 1080x1920 30fps video + ducked original audio
     concat_parts = []
-    for idx, (name, start, dur, blur) in enumerate(SEGMENTS):
-        part = WORK / f"part_{idx}_{name}.mp4"
+    for idx, (name, start, base_dur, blur) in enumerate(BASE_SEGMENTS):
+        dur = round(base_dur / SPEED, 3)
+        part = WORK / f"fpart_{idx}_{name}.mp4"
         vf = "scale=1080:1920:flags=lanczos,unsharp=5:5:0.45:5:5:0.0,fps=30,format=yuv420p"
         if blur:
             vf += ",boxblur=18:3,eq=brightness=-0.12:saturation=0.85"
@@ -165,29 +166,31 @@ def main():
         ])
         concat_parts.append(part)
 
-    concat_list = WORK / "concat.txt"
+    concat_list = WORK / "fconcat.txt"
     concat_list.write_text("\n".join(f"file '{p}'" for p in concat_parts) + "\n")
-    joined = WORK / "joined.mp4"
+    joined = WORK / "fjoined.mp4"
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(joined)])
 
-    # 2. Composite badge + endcard + captions + untouched natural 1.0x voiceover + subtle ApexDrive SFX
     sfx_transform = SFX_DIR / "transform_in.ogg"
     sfx_missile = SFX_DIR / "missile_launch.ogg"
     sfx_nitro = SFX_DIR / "nitro_boost.ogg"
 
+    d1 = int(450 / SPEED)
+    d2 = int(8350 / SPEED)
+    d3 = int(14900 / SPEED)
+    d4 = int(29450 / SPEED)
+
     filter_complex = (
-        # Visual overlays
-        "[0:v][1:v]overlay=0:0:enable='lt(t,35.0)'[vb];"
-        "[2:v]format=rgba,fade=t=in:st=35.0:d=0.35:alpha=1[ec];"
-        "[vb][ec]overlay=0:0:enable='gte(t,35.0)'[vc];"
+        f"[0:v][1:v]overlay=0:0:enable='lt(t,{OUTRO_START})'[vb];"
+        f"[2:v]format=rgba,fade=t=in:st={OUTRO_START}:d=0.30:alpha=1[ec];"
+        f"[vb][ec]overlay=0:0:enable='gte(t,{OUTRO_START})'[vc];"
         f"[vc]ass={captions}[vout];"
-        # Audio mix: untouched natural voice (1.0x speed!) + quiet game audio + crisp subtle SFX
         "[0:a]volume=0.14[ga];"
-        "[3:a]atrim=0:39.9,asetpts=PTS-STARTPTS,loudnorm=I=-14:TP=-1.5:LRA=11[vo];"
-        "[4:a]volume=0.28,adelay=450|450[sx1];"
-        "[4:a]volume=0.24,adelay=8350|8350[sx2];"
-        "[5:a]volume=0.26,adelay=14900|14900[sx3];"
-        "[6:a]volume=0.30,adelay=29450|29450[sx4];"
+        f"[3:a]atrim=0:39.9,asetpts=PTS-STARTPTS,atempo={SPEED},aresample=48000,loudnorm=I=-14:TP=-1.5:LRA=11[vo];"
+        f"[4:a]volume=0.28,adelay={d1}|{d1}[sx1];"
+        f"[4:a]volume=0.24,adelay={d2}|{d2}[sx2];"
+        f"[5:a]volume=0.26,adelay={d3}|{d3}[sx3];"
+        f"[6:a]volume=0.30,adelay={d4}|{d4}[sx4];"
         "[ga][vo][sx1][sx2][sx3][sx4]amix=inputs=6:duration=first:dropout_transition=0:normalize=0,"
         "alimiter=limit=0.95[aout]"
     )
@@ -196,21 +199,21 @@ def main():
         "ffmpeg", "-y",
         "-i", str(joined),
         "-i", str(badge),
-        "-loop", "1", "-t", "39.9", "-i", str(endcard),
+        "-loop", "1", "-t", str(TOTAL_DUR), "-i", str(endcard),
         "-i", str(VOICE_IN),
         "-i", str(sfx_transform),
         "-i", str(sfx_missile),
         "-i", str(sfx_nitro),
         "-filter_complex", filter_complex,
         "-map", "[vout]", "-map", "[aout]",
-        "-t", "39.9",
+        "-t", str(TOTAL_DUR),
         "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
         "-movflags", "+faststart",
         str(OUT_MP4),
     ])
 
-    print(f"DONE! Rendered {OUT_MP4} ({OUT_MP4.stat().st_size / (1024*1024):.2f} MB)")
+    print(f"DONE! Rendered {OUT_MP4} ({TOTAL_DUR}s @ {SPEED}x voice, {OUT_MP4.stat().st_size / (1024*1024):.2f} MB)")
 
 
 if __name__ == "__main__":
