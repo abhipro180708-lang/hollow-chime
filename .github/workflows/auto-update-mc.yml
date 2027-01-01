@@ -27,7 +27,7 @@ jobs:
         with:
           gradle-version: "9.9.2"
 
-      - name: Check & build any new stable MC versions (all 8 mods)
+      - name: Check & build any new stable MC versions (all 9 mods)
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}

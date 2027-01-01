@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Checks Fabric Meta + Fabric API daily for any NEW stable Minecraft version (26.x+).
-Covers ALL 8 mods on CurseForge (with zero duplicate uploads via tools/auto_update_state.json):
+Covers ALL 9 mods on CurseForge (with zero duplicate uploads via tools/auto_update_state.json):
   - Echo Compass  (CF 1910956 / MR UBgFWSJf)
   - Hollow Chime  (CF 1910865 / MR MvIW1YQJ)
   - ApexRay       (CF 1772796 / MR vtpTea8P)
@@ -10,6 +10,7 @@ Covers ALL 8 mods on CurseForge (with zero duplicate uploads via tools/auto_upda
   - ApexDrive     (CF 1915202 / MR IJqa3VAi draft)
   - Doomsday Menu (CF 1919466 / CurseForge only)
   - ApexBoost     (CF 1927497 / CurseForge only)
+  - ApexVein      (CF 1927636 / CurseForge only)
 
 Modrinth uploads/disclosures are intentionally SKIPPED when skip_modrinth=True so rejected/draft
 projects are never resubmitted automatically (protecting the user's Modrinth account).
@@ -108,6 +109,16 @@ MODS = [
         "modrinth_id": "",
         "curseforge_id": "1927497",
         "cf_env": ("Client",),
+        "skip_modrinth": True,
+    },
+    {
+        "title": "ApexVein",
+        "dir": "apexvein-264",
+        "base_version": "1.0.0",
+        "state_key": "1927636",
+        "modrinth_id": "",
+        "curseforge_id": "1927636",
+        "cf_env": ("Client", "Server"),
         "skip_modrinth": True,
     },
 ]
