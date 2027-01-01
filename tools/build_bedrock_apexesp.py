@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build 100% original ApexESP Bedrock v1.0.0 (.mcpack) with 2 subpacks,
+"""Build 100% original ApexESP Bedrock v1.1.0 (.mcpack) with safe neon storage &
+spawner outlines (no transparent filler PNGs that render pitch-black on Bedrock),
 crisp procedural pixel-art pack_icon.png (256x256), avatar_512.png (512x512),
 and apexesp_bedrock_preview.png.
 """
@@ -11,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 OUT_DIR = Path("/home/antigravity/hollow-chime/bedrock/apexesp")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-PACK_PATH = OUT_DIR / "ApexESP-Bedrock-1.0.0.mcpack"
+PACK_PATH = OUT_DIR / "ApexESP-Bedrock-1.1.0.mcpack"
 
 FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
@@ -175,7 +176,7 @@ def make_preview(out_path):
 
     icon = make_pack_icon(68)
     im.paste(icon, (24, 12))
-    d.text((108, 18), "APEXESP BEDROCK v1.0.0", font=f_title, fill=(235, 250, 255, 255))
+    d.text((108, 18), "APEXESP BEDROCK v1.1.0", font=f_title, fill=(235, 250, 255, 255))
     d.text((108, 58), "High-Contrast Storage & Spawner Outlines  -  Realm & Achievement Friendly (.mcpack)", font=f_sub, fill=(0, 229, 255, 255))
 
     # Showcase 6 highlighted blocks
@@ -197,12 +198,12 @@ def make_preview(out_path):
         d.text((bx + 6, by + 114), name, font=f_lbl, fill=(240, 245, 255, 255))
         d.text((bx + 6, by + 136), hexcol, font=f_lbl, fill=COLORS[name.lower()])
 
-    # Two subpack mode cards
+    # Two clean info cards
     cards = [
-        (46, 340, 464, 488, (0, 229, 255, 255), "SUBPACK 1 (DEFAULT): GLOW OUTLINES",
-         ["Crisp neon frames on Chests, Barrels, Ender", "Chests, all 16 Shulkers & Mob Spawners.", "Natural terrain - zero visual clutter."]),
-        (496, 340, 914, 488, (255, 0, 85, 255), "SUBPACK 2: STORAGE X-RAY ASSIST",
-         ["Adds faint transparent wireframe stone,", "deepslate, dirt & netherrack textures so", "hidden bases & spawners stand out fast."]),
+        (46, 340, 464, 488, (0, 229, 255, 255), "HIGH-CONTRAST OUTLINES (NO BLACK BLOCKS)",
+         ["Crisp neon frames on Chests, Barrels, Ender", "Chests, all 17 Shulkers & Mob Spawners.", "Removed broken transparent terrain PNGs."]),
+        (496, 340, 914, 488, (255, 0, 85, 255), "STACK WITH APEXRAY BEDROCK v1.1.0",
+         ["Place ApexESP ABOVE ApexRay v1.1.0 in", "Global Resources to see hidden bases,", "chests, spawners & glowing ores clearly!"]),
     ]
     for x0, y0, x1, y1, col, title, lines in cards:
         d.rounded_rectangle([x0, y0, x1, y1], radius=12, fill=(17, 23, 38, 255), outline=col, width=2)
@@ -210,7 +211,7 @@ def make_preview(out_path):
         for li, line in enumerate(lines):
             d.text((x0 + 18, y0 + 52 + li * 26), "- " + line, font=f_note, fill=(215, 225, 240, 255))
 
-    d.text((46, 505), "100% Original Pixel Art - By Apex Abhi - Pure Bedrock .mcpack (no Java 3D wall-piercing tracer lines).", font=ImageFont.truetype(FONT_BOLD, 13), fill=(140, 160, 190, 255))
+    d.text((46, 505), "100% Original Pixel Art - By Apex Abhi - Pure Bedrock .mcpack (pair with ApexRay v1.1.0 for X-Ray).", font=ImageFont.truetype(FONT_BOLD, 13), fill=(140, 160, 190, 255))
     im.save(out_path)
 
 
@@ -231,30 +232,18 @@ def main():
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "ApexESP Bedrock v1.0.0",
-            "description": "High-contrast neon outlines on Chests, Barrels, Ender Chests, all Shulkers & Mob Spawners + optional Storage X-Ray subpack! Realm & Achievement friendly. By Apex Abhi.",
+            "name": "ApexESP Bedrock v1.1.0",
+            "description": "High-contrast neon outlines on Chests, Barrels, Ender Chests, all Shulkers & Mob Spawners! Safe outlines with no black blocks. Stack above ApexRay Bedrock v1.1.0 for X-Ray view. By Apex Abhi.",
             "uuid": "5b7c1a94-3e2d-4c8f-9a1b-7d6e4f2c8031",
-            "version": [1, 0, 0],
+            "version": [1, 1, 0],
             "min_engine_version": [1, 20, 0],
         },
         "modules": [
             {
                 "type": "resources",
                 "uuid": "c41e82d0-7a93-4b51-8f2c-1e9d4b6a7052",
-                "version": [1, 0, 0],
+                "version": [1, 1, 0],
             }
-        ],
-        "subpacks": [
-            {
-                "folder_name": "glow_outlines",
-                "name": "Glow Outlines (Safe Default)",
-                "memory_tier": 1,
-            },
-            {
-                "folder_name": "storage_xray",
-                "name": "Storage X-Ray Assist (Transparent Terrain)",
-                "memory_tier": 1,
-            },
         ],
         "metadata": {
             "authors": ["Apex Abhi"],
@@ -262,7 +251,7 @@ def main():
         },
     }
 
-    # Build core glowing container & spawner textures (apply in both subpacks)
+    # Build core glowing container & spawner textures (zero opaque-block alpha overrides)
     files = {
         "manifest.json": json.dumps(manifest, indent=2).encode(),
         "pack_icon.png": png_bytes(icon_256),
@@ -279,27 +268,13 @@ def main():
         "textures/blocks/barrel_bottom.png": png_bytes(draw_bordered_block((108, 74, 40), COLORS["barrel"], pattern="planks")),
         # Mob spawner
         "textures/blocks/mob_spawner.png": png_bytes(make_spawner_tex()),
-        # Subtle glow hint inside glow_outlines subpack README
-        "subpacks/glow_outlines/README.txt": b"Default safe mode: keeps terrain vanilla while outlining Chests, Barrels, Ender Chests, all Shulkers & Mob Spawners.\n",
+        "README.txt": b"ApexESP Bedrock v1.1.0: Safe high-contrast neon outlines for Chests, Barrels, Ender Chests, Shulkers & Mob Spawners.\nRemoved broken transparent terrain overrides that rendered black on modern Bedrock.\nPair ABOVE ApexRay Bedrock v1.1.0 in Global Resources to combine X-Ray with glowing container/spawner outlines.\n",
     }
 
     # All 17 shulker box top textures
     for name, rgb in SHULKER_FILLS.items():
         shulker_tex = png_bytes(draw_bordered_block(rgb, COLORS["shulker"]))
         files[f"textures/blocks/shulker_top_{name}.png"] = shulker_tex
-
-    # Subpack 2: transparent wireframe terrain for spotting hidden bases/spawners
-    filler_blocks = [
-        "stone", "cobblestone", "stone_granite", "stone_diorite", "stone_andesite",
-        "deepslate/deepslate", "deepslate/cobbled_deepslate", "deepslate/tuff",
-        "dirt", "coarse_dirt", "grass_side_carried", "grass_top", "sand", "gravel",
-        "netherrack", "basalt_side", "basalt_top", "blackstone", "end_stone",
-        "sandstone_normal", "sandstone_top", "sandstone_bottom", "clay",
-        "soul_sand", "soul_soil", "dripstone_block", "calcite",
-    ]
-    wire = png_bytes(make_transparent_filler((60, 120, 150, 58)))
-    for b in filler_blocks:
-        files[f"subpacks/storage_xray/textures/blocks/{b}.png"] = wire
 
     with zipfile.ZipFile(PACK_PATH, "w", zipfile.ZIP_DEFLATED) as zf:
         for rel, data in sorted(files.items()):
