@@ -22,19 +22,19 @@ public class ApexBoostClient implements ClientModInitializer {
 
         hudKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.apexboost.hud",
-                InputConstants.Type.KEYBOARD,
+                InputConstants.Type.KEYSYM,
                 296, // F7
                 KeyMapping.Category.MISC
         ));
         presetKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.apexboost.preset",
-                InputConstants.Type.KEYBOARD,
+                InputConstants.Type.KEYSYM,
                 297, // F8
                 KeyMapping.Category.MISC
         ));
         trimKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.apexboost.trim",
-                InputConstants.Type.KEYBOARD,
+                InputConstants.Type.KEYSYM,
                 298, // F9
                 KeyMapping.Category.MISC
         ));

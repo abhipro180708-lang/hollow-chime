@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "apexboost",
+  "version": "${version}",
+  "name": "ApexBoost",
+  "description": "Lightweight real FPS booster for Minecraft Fabric! Smart entity/item/block-entity distance culling, particle limiter, idle FPS throttle, 4 one-click presets (OFF/Balanced/Turbo/Potato), compact live FPS/1%-low/RAM HUD, and safe manual memory trim. Zero telemetry, compatible alongside other client mods. By Apex Abhi.",
+  "authors": [
+    "Apex Abhi"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/apexboost/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.apexboost.client.ApexBoostClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "apexboost.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "${mc_dep}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

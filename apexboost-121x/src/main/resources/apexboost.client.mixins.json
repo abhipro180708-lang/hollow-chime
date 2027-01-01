@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.apexboost.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MixinEntityRenderDispatcher",
+    "MixinBlockEntityRenderDispatcher",
+    "MixinParticleEngine",
+    "MixinFramerateLimitTracker"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
