@@ -1,0 +1,105 @@
+name: Upload ApexVein (All 11 MC Versions) to CurseForge
+
+on:
+  workflow_dispatch:
+    inputs:
+      curseforge_id:
+        description: "CurseForge numeric project ID for ApexVein"
+        required: true
+        default: "1927636"
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload all 8 native JARs (11 MC versions) to CurseForge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CF_ID: ${{ inputs.curseforge_id }}
+        run: |
+          python3 - <<'PY'
+          import json, mimetypes, os, urllib.error, urllib.request, uuid
+
+          cf_token = os.environ["CURSEFORGE_TOKEN"].strip()
+          cf_id = os.environ["CF_ID"].strip()
+          ua = "apex-abhi/apexvein-uploader/1.0 (github-actions)"
+          base = "https://minecraft.curseforge.com"
+          cf_h = {"X-Api-Token": cf_token, "User-Agent": ua}
+
+          def req(url, method="GET", headers=None, data=None):
+              with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or cf_h, method=method), timeout=120) as r:
+                  return json.loads(r.read().decode())
+
+          def enc(fields, files):
+              b = f"----AV{uuid.uuid4().hex}"
+              out = bytearray()
+              for k, v in fields:
+                  out.extend(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode())
+              for k, fn, data, ct in files:
+                  ct = ct or mimetypes.guess_type(fn)[0] or "application/octet-stream"
+                  out.extend(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"{fn}\"\r\nContent-Type: {ct}\r\n\r\n".encode())
+                  out.extend(data)
+                  out.extend(b"\r\n")
+              out.extend(f"--{b}--\r\n".encode())
+              return bytes(out), f"multipart/form-data; boundary={b}"
+
+          version_types = req(f"{base}/api/game/version-types")
+          allv = req(f"{base}/api/game/versions")
+
+          mc_types = {t["id"] for t in version_types if str(t.get("slug", "")).startswith("minecraft")}
+          loader_types = {t["id"] for t in version_types if t.get("slug") == "modloader"}
+          java_types = {t["id"] for t in version_types if t.get("slug") == "java"}
+          env_types = {t["id"] for t in version_types if t.get("slug") == "environment"}
+
+          def find_id(vname, allowed_types):
+              for e in allv:
+                  if e.get("name") == vname and e.get("gameVersionTypeID") in allowed_types:
+                      return e["id"]
+              return None
+
+          fabric_id = find_id("Fabric", loader_types)
+          client_id = find_id("Client", env_types)
+          server_id = find_id("Server", env_types)
+          j25_id = find_id("Java 25", java_types)
+          j21_id = find_id("Java 21", java_types)
+          print("Meta IDs:", {"Fabric": fabric_id, "Client": client_id, "Server": server_id, "Java25": j25_id, "Java21": j21_id})
+
+          plan = [
+              ("apexvein-dist/apexvein-1.0.0+mc26.4.1.jar", "ApexVein 1.0.0 (MC 26.4-26.4.1 Fabric)", ["26.4", "26.4.1"], j25_id),
+              ("apexvein-dist/apexvein-1.0.0+mc26.3.jar",   "ApexVein 1.0.0 (MC 26.3 Fabric)",       ["26.3"],           j25_id),
+              ("apexvein-dist/apexvein-1.0.0+mc26.2.jar",   "ApexVein 1.0.0 (MC 26.2 Fabric)",       ["26.2"],           j25_id),
+              ("apexvein-dist/apexvein-1.0.0+mc26.1.2.jar", "ApexVein 1.0.0 (MC 26.1-26.1.2 Fabric)", ["26.1", "26.1.1", "26.1.2"], j25_id),
+              ("apexvein-dist/apexvein-1.0.0+mc1.21.11.jar","ApexVein 1.0.0 (MC 1.21.11 Fabric)",    ["1.21.11"],        j21_id),
+              ("apexvein-dist/apexvein-1.0.0+mc1.21.10.jar","ApexVein 1.0.0 (MC 1.21.10 Fabric)",    ["1.21.10"],        j21_id),
+              ("apexvein-dist/apexvein-1.0.0+mc1.21.9.jar", "ApexVein 1.0.0 (MC 1.21.9 Fabric)",     ["1.21.9"],         j21_id),
+              ("apexvein-dist/apexvein-1.0.0+mc1.21.8.jar", "ApexVein 1.0.0 (MC 1.21.8 Fabric)",     ["1.21.8"],         j21_id),
+          ]
+
+          for path, display, mc_names, jid in plan:
+              if not os.path.exists(path):
+                  print(f"[SKIP MISSING] {path}")
+                  continue
+              mc_ids = [find_id(m, mc_types) for m in mc_names]
+              assert all(i is not None for i in mc_ids), f"Missing MC version ID for {mc_names}: {mc_ids}"
+              gids = [i for i in ([fabric_id, client_id, server_id, jid] + mc_ids) if i is not None]
+              meta = {
+                  "changelog": "Initial release of ApexVein v1.0.0 — zero-mixin Ripple Vein Miner & Instant Tree Chopper! Cascading wave animation with rising chime audio, auto-pickup straight into inventory, auto-sapling replant, native Fortune/Silk Touch drops, durability guard, combo HUD, and V-key toggle (SNEAK/ALWAYS/OFF).",
+                  "changelogType": "markdown",
+                  "displayName": display,
+                  "gameVersions": sorted(set(gids)),
+                  "releaseType": "release",
+              }
+              jb = open(path, "rb").read()
+              body, ct = enc([("metadata", json.dumps(meta))], [("file", os.path.basename(path), jb, "application/java-archive")])
+              try:
+                  rr = req(f"{base}/api/projects/{cf_id}/upload-file", method="POST",
+                           headers={"X-Api-Token": cf_token, "Content-Type": ct, "User-Agent": ua}, data=body)
+                  print(f"[CF] {display} -> File ID: {rr.get('id')} | MC={mc_names}")
+              except urllib.error.HTTPError as e:
+                  print(f"[ERR] {display} HTTP {e.code}: {e.read().decode('utf-8', errors='replace')}")
+                  raise
+          PY
