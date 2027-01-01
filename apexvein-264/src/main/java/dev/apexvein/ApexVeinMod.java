@@ -14,7 +14,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -405,31 +404,29 @@ public class ApexVeinMod implements ModInitializer {
     }
 
     private static Family classify(BlockState state) {
-        if (state.is(BlockTags.DIAMOND_ORES)) return Family.DIAMOND;
-        if (state.is(BlockTags.EMERALD_ORES)) return Family.EMERALD;
-        if (state.is(BlockTags.GOLD_ORES)) return Family.GOLD;
-        if (state.is(BlockTags.IRON_ORES)) return Family.IRON;
-        if (state.is(BlockTags.COPPER_ORES)) return Family.COPPER;
-        if (state.is(BlockTags.LAPIS_ORES)) return Family.LAPIS;
-        if (state.is(BlockTags.REDSTONE_ORES)) return Family.REDSTONE;
-        if (state.is(BlockTags.COAL_ORES)) return Family.COAL;
+        if (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE)) return Family.DIAMOND;
+        if (state.is(Blocks.EMERALD_ORE) || state.is(Blocks.DEEPSLATE_EMERALD_ORE)) return Family.EMERALD;
+        if (state.is(Blocks.GOLD_ORE) || state.is(Blocks.DEEPSLATE_GOLD_ORE)) return Family.GOLD;
+        if (state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE)) return Family.IRON;
+        if (state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE)) return Family.COPPER;
+        if (state.is(Blocks.LAPIS_ORE) || state.is(Blocks.DEEPSLATE_LAPIS_ORE)) return Family.LAPIS;
+        if (state.is(Blocks.REDSTONE_ORE) || state.is(Blocks.DEEPSLATE_REDSTONE_ORE)) return Family.REDSTONE;
+        if (state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE)) return Family.COAL;
         if (state.is(Blocks.NETHER_QUARTZ_ORE)) return Family.QUARTZ;
         if (state.is(Blocks.NETHER_GOLD_ORE)) return Family.NETHER_GOLD;
         if (state.is(Blocks.ANCIENT_DEBRIS)) return Family.ANCIENT_DEBRIS;
 
-        if (state.is(BlockTags.OAK_LOGS)) return Family.OAK;
-        if (state.is(BlockTags.SPRUCE_LOGS)) return Family.SPRUCE;
-        if (state.is(BlockTags.BIRCH_LOGS)) return Family.BIRCH;
-        if (state.is(BlockTags.JUNGLE_LOGS)) return Family.JUNGLE;
-        if (state.is(BlockTags.ACACIA_LOGS)) return Family.ACACIA;
-        if (state.is(BlockTags.DARK_OAK_LOGS)) return Family.DARK_OAK;
-        if (state.is(BlockTags.MANGROVE_LOGS)) return Family.MANGROVE;
-        if (state.is(BlockTags.CHERRY_LOGS)) return Family.CHERRY;
-        if (state.is(BlockTags.PALE_OAK_LOGS)) return Family.PALE_OAK;
-        if (state.is(Blocks.CRIMSON_STEM) || state.is(Blocks.STRIPPED_CRIMSON_STEM) ||
-                state.is(Blocks.CRIMSON_HYPHAE) || state.is(Blocks.STRIPPED_CRIMSON_HYPHAE)) return Family.CRIMSON;
-        if (state.is(Blocks.WARPED_STEM) || state.is(Blocks.STRIPPED_WARPED_STEM) ||
-                state.is(Blocks.WARPED_HYPHAE) || state.is(Blocks.STRIPPED_WARPED_HYPHAE)) return Family.WARPED;
+        if (state.is(Blocks.OAK_LOG) || state.is(Blocks.STRIPPED_OAK_LOG) || state.is(Blocks.OAK_WOOD) || state.is(Blocks.STRIPPED_OAK_WOOD)) return Family.OAK;
+        if (state.is(Blocks.SPRUCE_LOG) || state.is(Blocks.STRIPPED_SPRUCE_LOG) || state.is(Blocks.SPRUCE_WOOD) || state.is(Blocks.STRIPPED_SPRUCE_WOOD)) return Family.SPRUCE;
+        if (state.is(Blocks.BIRCH_LOG) || state.is(Blocks.STRIPPED_BIRCH_LOG) || state.is(Blocks.BIRCH_WOOD) || state.is(Blocks.STRIPPED_BIRCH_WOOD)) return Family.BIRCH;
+        if (state.is(Blocks.JUNGLE_LOG) || state.is(Blocks.STRIPPED_JUNGLE_LOG) || state.is(Blocks.JUNGLE_WOOD) || state.is(Blocks.STRIPPED_JUNGLE_WOOD)) return Family.JUNGLE;
+        if (state.is(Blocks.ACACIA_LOG) || state.is(Blocks.STRIPPED_ACACIA_LOG) || state.is(Blocks.ACACIA_WOOD) || state.is(Blocks.STRIPPED_ACACIA_WOOD)) return Family.ACACIA;
+        if (state.is(Blocks.DARK_OAK_LOG) || state.is(Blocks.STRIPPED_DARK_OAK_LOG) || state.is(Blocks.DARK_OAK_WOOD) || state.is(Blocks.STRIPPED_DARK_OAK_WOOD)) return Family.DARK_OAK;
+        if (state.is(Blocks.MANGROVE_LOG) || state.is(Blocks.STRIPPED_MANGROVE_LOG) || state.is(Blocks.MANGROVE_WOOD) || state.is(Blocks.STRIPPED_MANGROVE_WOOD)) return Family.MANGROVE;
+        if (state.is(Blocks.CHERRY_LOG) || state.is(Blocks.STRIPPED_CHERRY_LOG) || state.is(Blocks.CHERRY_WOOD) || state.is(Blocks.STRIPPED_CHERRY_WOOD)) return Family.CHERRY;
+        if (state.is(Blocks.PALE_OAK_LOG) || state.is(Blocks.STRIPPED_PALE_OAK_LOG) || state.is(Blocks.PALE_OAK_WOOD) || state.is(Blocks.STRIPPED_PALE_OAK_WOOD)) return Family.PALE_OAK;
+        if (state.is(Blocks.CRIMSON_STEM) || state.is(Blocks.STRIPPED_CRIMSON_STEM) || state.is(Blocks.CRIMSON_HYPHAE) || state.is(Blocks.STRIPPED_CRIMSON_HYPHAE)) return Family.CRIMSON;
+        if (state.is(Blocks.WARPED_STEM) || state.is(Blocks.STRIPPED_WARPED_STEM) || state.is(Blocks.WARPED_HYPHAE) || state.is(Blocks.STRIPPED_WARPED_HYPHAE)) return Family.WARPED;
         return null;
     }
 }
