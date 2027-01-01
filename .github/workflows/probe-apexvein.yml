@@ -1,0 +1,48 @@
+name: Probe ApexVein APIs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: apexdrive-26
+            mc: "26.1.2"
+          - dir: doomsday-menu-26
+            mc: "26.4.1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Probe ${{ matrix.mc }} block/drop/sound APIs
+        working-directory: ${{ matrix.dir }}
+        run: |
+          gradle --no-daemon compileJava > /dev/null 2>&1 || true
+          MCJAR=$(find ~/.gradle /home/runner/.gradle -name "minecraft-*${{ matrix.mc }}*.jar" ! -name "*sources*" ! -name "*yarn*" | head -n 1)
+          echo "MCJAR=$MCJAR"
+          echo "=== ServerPlayerGameMode ==="
+          javap -p -cp "$MCJAR" net.minecraft.server.level.ServerPlayerGameMode | grep -E "destroyBlock"
+          echo "=== Block ==="
+          javap -p -cp "$MCJAR" net.minecraft.world.level.block.Block | grep -E "getDrops|dropResources" | head -n 15
+          echo "=== ItemStack ==="
+          javap -p -cp "$MCJAR" net.minecraft.world.item.ItemStack | grep -E "isDamageableItem|getDamageValue|getMaxDamage|hurtAndBreak" | head -n 12
+          echo "=== ServerLevel ==="
+          javap -p -cp "$MCJAR" net.minecraft.server.level.ServerLevel | grep -E "destroyBlock|playSound|sendParticles" | head -n 12
+          echo "=== ServerPlayer ==="
+          javap -p -cp "$MCJAR" net.minecraft.server.level.ServerPlayer | grep -E "displayClientMessage|sendOverlayMessage|getInventory|addItem|isShiftKeyDown|isCrouching" | head -n 15
+          echo "=== Tags ==="
+          javap -p -cp "$MCJAR" net.minecraft.tags.BlockTags | grep -E "LOGS|ORES|LEAVES" | head -n 20
+          echo "=== ItemTags ==="
+          javap -p -cp "$MCJAR" net.minecraft.tags.ItemTags | grep -E "PICKAXES|AXES|SAPLINGS" | head -n 10
+          echo "=== SoundEvents ==="
+          javap -p -cp "$MCJAR" net.minecraft.sounds.SoundEvents | grep -E "AMETHYST_BLOCK_CHIME|EXPERIENCE_ORB_PICKUP|NOTE_BLOCK_CHIME" | head -n 10
