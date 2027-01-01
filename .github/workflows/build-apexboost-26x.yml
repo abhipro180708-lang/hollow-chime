@@ -1,0 +1,83 @@
+name: Build ApexBoost 26.2, 26.3 & Probe 1.21.x
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-26x:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ["apexboost-262", "apexboost-263"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build ${{ matrix.dir }}
+        working-directory: ${{ matrix.dir }}
+        run: |
+          gradle --no-daemon build
+          ls -lh build/libs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.dir }}
+          path: ${{ matrix.dir }}/build/libs/apexboost-*.jar
+
+  probe-121x:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mc: "1.21.8"
+            fapi: "0.136.1+1.21.8"
+            loader: "0.17.2"
+          - mc: "1.21.11"
+            fapi: "0.141.7+1.21.11"
+            loader: "0.18.2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Probe ${{ matrix.mc }} APIs
+        working-directory: doomsday-menu-121x
+        run: |
+          cat > gradle.properties <<EOF
+          org.gradle.jvmargs=-Xmx2G
+          org.gradle.parallel=true
+          mc_version=${{ matrix.mc }}
+          loader_version=${{ matrix.loader }}
+          fapi_version=${{ matrix.fapi }}
+          mc_dep==${{ matrix.mc }}
+          mod_version=1.0.0
+          maven_group=dev.doomsdaymenu
+          archives_base_name=doomsdaymenu
+          EOF
+          gradle --no-daemon compileJava > /dev/null 2>&1 || true
+          MCJAR=$(find ~/.gradle /home/runner/.gradle -name "minecraft-*${{ matrix.mc }}*.jar" ! -name "*sources*" ! -name "*yarn*" | head -n 1)
+          echo "MCJAR=$MCJAR"
+          [ -n "$MCJAR" ] || exit 1
+          echo "=== EntityRenderDispatcher ==="
+          javap -p -cp "$MCJAR" net.minecraft.client.renderer.entity.EntityRenderDispatcher | grep -E "shouldRender"
+          echo "=== BlockEntityRenderDispatcher ==="
+          javap -p -cp "$MCJAR" net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher | grep -E "render\(|tryExtractRenderState"
+          echo "=== ParticleEngine ==="
+          javap -p -cp "$MCJAR" net.minecraft.client.particle.ParticleEngine | grep -E "createParticle"
+          echo "=== FramerateLimitTracker ==="
+          javap -p -cp "$MCJAR" com.mojang.blaze3d.platform.FramerateLimitTracker 2>/dev/null | grep -E "getFramerateLimit" || echo "NO_FLT"
+          echo "=== Options ==="
+          javap -p -cp "$MCJAR" net.minecraft.client.Options | grep -iE "entityDistanceScaling|entityShadows|cloudStatus|particles|biomeBlendRadius|weatherRadius"
+          echo "=== KeyMapping ==="
+          javap -p -cp "$MCJAR" net.minecraft.client.KeyMapping | grep -E "KeyMapping\("
+          echo "=== Player msg ==="
+          javap -p -cp "$MCJAR" net.minecraft.client.player.LocalPlayer | grep -E "displayClientMessage|sendOverlayMessage"
