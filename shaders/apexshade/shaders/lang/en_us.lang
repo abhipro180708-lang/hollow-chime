@@ -1,0 +1,42 @@
+# ApexShade v1.0.0 Language Strings (by Apex Abhi)
+
+profile.LOW=Potato (Ultra Fast)
+profile.MEDIUM=Balanced (Default)
+profile.HIGH=Golden RTX Lite
+
+screen.LIGHTING=Lighting & Shadows
+screen.WATER_FLORA=Water & Waving Flora
+screen.ATMOSPHERE=Sky, Fog & Sun Rays
+screen.POST=Bloom, Color & Post
+
+option.SHADOW_QUALITY=Shadow Quality
+value.SHADOW_QUALITY.0=Off (Max FPS)
+value.SHADOW_QUALITY.1=Soft (Fast)
+value.SHADOW_QUALITY.2=Crisp (High)
+option.SHADOW_QUALITY.comment=Toggle real-time sun shadows. Turn Off on potato PCs for huge FPS gain.
+
+option.shadowMapResolution=Shadow Resolution
+option.COLORED_TORCHLIGHT=Warm Colored Torchlight
+option.TORCH_WARMTH=Torch Glow Warmth
+option.EMISSIVE_BOOST=Emissive Glow (Lava/Lanterns)
+
+option.WAVING_FLORA=Waving Leaves & Grass
+option.WAVING_WATER=Animated Water Ripples
+option.WATER_REFLECTIONS=Water Sky Reflections
+option.WATER_CLARITY=Water Clarity
+
+option.GOD_RAYS=Volumetric Sun Rays
+option.GOD_RAY_STRENGTH=Sun Ray Intensity
+option.FOG_ENABLED=Atmospheric Horizon Fog
+option.FOG_DENSITY=Fog Density
+option.GOLDEN_HOUR_STRENGTH=Golden-Hour Warmth
+
+option.BLOOM_ENABLED=Soft Golden Bloom
+option.BLOOM_STRENGTH=Bloom Intensity
+option.TONEMAP_MODE=Tone Mapping
+value.TONEMAP_MODE.0=ACES Filmic
+value.TONEMAP_MODE.1=Reinhard Soft
+option.EXPOSURE=Exposure
+option.VIBRANCE=Color Vibrance
+option.VIGNETTE_ENABLED=Subtle Cinema Vignette
+option.SHARPEN_STRENGTH=Crispness / Sharpen
