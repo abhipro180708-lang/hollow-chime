@@ -1,0 +1,129 @@
+name: Upload ApexShade Shaderpack to CurseForge
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/upload-apexshade.yml"
+  workflow_dispatch:
+    inputs:
+      curseforge_id:
+        description: "CurseForge numeric project ID for ApexShade"
+        required: true
+        default: "1930211"
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload ApexShade-1.0.0.zip to CurseForge Shaders
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CF_ID: ${{ inputs.curseforge_id || '1930211' }}
+        run: |
+          python3 - <<'PY'
+          import json, mimetypes, os, urllib.error, urllib.request, uuid
+
+          cf_token = os.environ["CURSEFORGE_TOKEN"].strip()
+          cf_id = os.environ["CF_ID"].strip()
+          ua = "apex-abhi/apexshade-uploader/1.0 (github-actions)"
+          base = "https://minecraft.curseforge.com"
+          cf_h = {"X-Api-Token": cf_token, "User-Agent": ua}
+
+          def req(url, method="GET", headers=None, data=None):
+              with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or cf_h, method=method), timeout=120) as r:
+                  return json.loads(r.read().decode())
+
+          def enc(fields, files):
+              b = f"----AS{uuid.uuid4().hex}"
+              out = bytearray()
+              for k, v in fields:
+                  out.extend(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode())
+              for k, fn, data, ct in files:
+                  ct = ct or mimetypes.guess_type(fn)[0] or "application/octet-stream"
+                  out.extend(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"{fn}\"\r\nContent-Type: {ct}\r\n\r\n".encode())
+                  out.extend(data)
+                  out.extend(b"\r\n")
+              out.extend(f"--{b}--\r\n".encode())
+              return bytes(out), f"multipart/form-data; boundary={b}"
+
+          version_types = req(f"{base}/api/game/version-types")
+          allv = req(f"{base}/api/game/versions")
+
+          mc_types = {t["id"] for t in version_types if str(t.get("slug", "")).startswith("minecraft")}
+          print("Version types:", [(t.get("id"), t.get("slug"), t.get("name")) for t in version_types])
+
+          wanted_mc = [
+              "1.20.1", "1.20.2", "1.20.4", "1.20.6",
+              "1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7",
+              "1.21.8", "1.21.9", "1.21.10", "1.21.11",
+              "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1",
+          ]
+          mc_ids = []
+          mc_matched = []
+          for name in wanted_mc:
+              for e in allv:
+                  if e.get("name") == name and e.get("gameVersionTypeID") in mc_types:
+                      mc_ids.append(e["id"])
+                      mc_matched.append(name)
+                      break
+
+          # Also attach Iris / OptiFine shader loader tags if present
+          loader_ids = []
+          loader_matched = []
+          for lname in ("Iris", "OptiFine", "Optifine"):
+              for e in allv:
+                  if str(e.get("name", "")).lower() == lname.lower():
+                      if e["id"] not in loader_ids:
+                          loader_ids.append(e["id"])
+                          loader_matched.append(f"{e.get('name')}({e.get('gameVersionTypeID')})")
+
+          print("Matched MC versions:", mc_matched)
+          print("Matched loaders:", loader_matched)
+          assert mc_ids, "No MC version IDs matched!"
+
+          path = "apexshade-dist/ApexShade-1.0.0.zip"
+          assert os.path.exists(path), f"Missing {path}"
+          jb = open(path, "rb").read()
+
+          gids = sorted(set(mc_ids + loader_ids))
+          meta = {
+              "changelog": (
+                  "Initial release of **ApexShade v1.0.0** — Ultra-Lite Golden RTX Style Shaderpack by Apex Abhi!\n\n"
+                  "- 3 Profiles: `Potato (Ultra Fast)`, `Balanced (Default)`, `Golden RTX Lite`\n"
+                  "- Soft 4-tap PCF shadows synced with waving leaves, grass, crops & vines\n"
+                  "- Animated rippling water with Fresnel sky reflections & sun glints\n"
+                  "- Warm flickering torchlight + emissive glow (lava, lanterns, sea lanterns)\n"
+                  "- 10-tap volumetric sun rays, 8-tap soft bloom, ACES Filmic tone mapping, vibrance & anti-banding dither\n"
+                  "- Dedicated Nether & The End sky overrides\n"
+                  "- 100% original GLSL, syntax-validated (`78/78` compiles, 0 errors with Khronos `glslangValidator`)"
+              ),
+              "changelogType": "markdown",
+              "displayName": "ApexShade 1.0.0 (Iris & OptiFine)",
+              "gameVersions": gids,
+              "releaseType": "release",
+          }
+
+          def try_upload(use_ids):
+              meta["gameVersions"] = sorted(set(use_ids))
+              body, ct = enc([("metadata", json.dumps(meta))], [("file", os.path.basename(path), jb, "application/zip")])
+              return req(f"{base}/api/projects/{cf_id}/upload-file", method="POST",
+                         headers={"X-Api-Token": cf_token, "Content-Type": ct, "User-Agent": ua}, data=body)
+
+          try:
+              rr = try_upload(mc_ids + loader_ids)
+          except urllib.error.HTTPError as e:
+              err_txt = e.read().decode("utf-8", errors="replace")
+              print(f"[WARN] Upload with loaders failed HTTP {e.code}: {err_txt} -> retrying MC versions only...")
+              try:
+                  rr = try_upload(mc_ids)
+              except urllib.error.HTTPError as e2:
+                  print(f"[ERR] HTTP {e2.code}: {e2.read().decode('utf-8', errors='replace')}")
+                  raise
+
+          print(f"[CF-SHADERS] ApexShade 1.0.0 -> File ID: {rr.get('id')} | Project: {cf_id} | MC={mc_matched}")
+          PY
