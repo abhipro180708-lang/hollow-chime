@@ -12,6 +12,7 @@ Upgrades v4 with:
   - Retains ALL v4 polish: ghost swing trails, slash arcs, speedlines, Dutch roll, zoom punch,
     floating loot popups, XP orbs -> live XP bar, shimmer glints, Durability Guard, bottom progress bar.
 """
+import argparse
 import json
 import math
 import random
@@ -470,8 +471,15 @@ def paste_fg_debris(im, sprite, items, t, speed_mult=1.0):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--timings", type=Path, default=TIMINGS_JSON)
+    ap.add_argument("--audio", type=Path, default=MIXED_WAV)
+    ap.add_argument("--out", type=Path, default=OUT_MP4)
+    ap.add_argument("--qa", type=Path, default=QA_PATH)
+    args = ap.parse_args()
+
     t0 = time.time()
-    tm = json.loads(TIMINGS_JSON.read_text())
+    tm = json.loads(args.timings.read_text())
     sc = tm["scenes"]
     S1_T = sc["v5_s1"]["start"]
     S2_T = sc["v5_s2"]["start"]
@@ -538,12 +546,12 @@ def main():
             "-f", "rawvideo", "-vcodec", "rawvideo",
             "-s", f"{W}x{H}", "-pix_fmt", "rgb24", "-r", str(FPS),
             "-i", "-",
-            "-i", str(MIXED_WAV),
+            "-i", str(args.audio),
             "-c:v", "libx264", "-preset", "medium", "-crf", "24",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart",
             "-c:a", "aac", "-b:a", "128k",
             "-shortest",
-            str(OUT_MP4),
+            str(args.out),
         ],
         stdin=subprocess.PIPE,
     )
@@ -878,11 +886,11 @@ def main():
     for i, k in enumerate(order):
         if k in qa_imgs:
             sheet.paste(qa_imgs[k].resize((320, 569), Image.Resampling.LANCZOS), (i * 320, 0))
-    sheet.save(QA_PATH, "JPEG", quality=92)
+    sheet.save(args.qa, "JPEG", quality=92)
 
-    mb = OUT_MP4.stat().st_size / (1024 * 1024)
-    print(f"DONE v5 FINAL: {OUT_MP4} ({mb:.2f} MB, {TOTAL_DUR:.2f}s, {total_frames} frames in {time.time()-t0:.1f}s)")
-    print(f"QA SHEET: {QA_PATH}")
+    mb = args.out.stat().st_size / (1024 * 1024)
+    print(f"DONE v5 FINAL: {args.out} ({mb:.2f} MB, {TOTAL_DUR:.2f}s, {total_frames} frames in {time.time()-t0:.1f}s)")
+    print(f"QA SHEET: {args.qa}")
 
 
 if __name__ == "__main__":
